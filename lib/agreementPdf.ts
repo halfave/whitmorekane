@@ -193,9 +193,9 @@ export async function agreementPdf(p: {
     page.drawText(k.toUpperCase(), { x: M, y, size: 7.5, font: sansBold, color: grey });
     let yy = y;
     for (const ln of lines) { drawRuns(ln, M + labelW, yy, k === 'Document hash' ? 8 : 10); yy -= 13; }
-    y = yy - 6;
-    page.drawLine({ start: { x: M, y: y + 9 }, end: { x: W - M, y: y + 9 }, thickness: 0.4, color: rule });
+    y = yy - 4;
   }
+  page.drawLine({ start: { x: M, y: y + 6 }, end: { x: W - M, y: y + 6 }, thickness: 0.6, color: rule });
 
   // Footers
   const n = pages.length;
