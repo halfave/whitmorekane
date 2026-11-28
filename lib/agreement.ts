@@ -1,30 +1,38 @@
 export const FIRM = 'Whitmore Kane';
 export const FIRM_LEGAL = 'Half Ave Company LLC, d/b/a Whitmore Kane';
-export const AGREEMENT_VERSION = '2026-11-24e';
+export const AGREEMENT_VERSION = '2026-11-28a';
 
-export function agreementText(p: { respondent: string; amount: number; feePct: number }) {
+export function agreementText(p: { respondent: string; amount: number; feePct: number; code?: string }) {
   const amt = p.amount.toLocaleString('en-US', { style: 'currency', currency: 'USD' });
   return `RECOVERY SERVICES AUTHORIZATION AND FEE AGREEMENT
 
 Owner: ${p.respondent}
-Firm: ${FIRM_LEGAL}
+Firm: ${FIRM_LEGAL}${p.code ? `\nClaim: ${p.code}` : ''}
 Estimated amount: ${amt}
 
 1. You may recover these funds yourself. You do not need ${FIRM} or any other firm to claim money owed to you. You can contact the holding agency directly and pay no fee.
 
-2. Scope and authorization. This agreement covers only refunds of duplicate payments, overpayments and payments on dismissed violations. The Owner authorizes the Firm to identify the funds, prepare the refund request for the Owner's signature, submit it with supporting documents to the holding agency, and communicate with that agency on the Owner's behalf about this refund only.
+2. Scope and authorization. This agreement covers only refunds of duplicate payments, overpayments and payments on dismissed violations on the record or records identified for this claim, and any other records the Owner adds to the refund request it signs. The Owner authorizes the Firm to identify the funds, prepare the refund request for the Owner's signature, submit it with supporting documents to the holding agency, and communicate with that agency on the Owner's behalf about this refund only.
 
-3. Disclosure after signing. On signing, the Firm will disclose the holding agency, the record number and the property involved.
+3. Disclosure after signing. On signing, the Firm will disclose the holding agency, each record number and amount, and the property involved. These will also be listed on the refund request the Owner signs.
 
-4. Agent to receive the refund. The Owner appoints the Firm as its agent to receive the refund check for this claim and directs the agency to mail it to the Firm's mailing address. The check remains the Owner's property. The Firm will never endorse, deposit or cash it. The Firm will verify the check and mail it, uncashed, to the Owner by tracked mail within 5 business days of receiving it.
+4. Payer. Agencies refund the person or entity that made the original payment. The Owner confirms that it made the payment, or that it will have the payer sign the refund request. If the payer is someone else, this agreement still applies to the refund.
 
-5. Fee. The fee is ${p.feePct}% of the amount recovered. It is owed only if money is refunded, and is invoiced after the Owner receives the check, due within 30 days. There are no upfront fees. If the agency applies part of the funds to other balances the Owner owes, the fee is based only on the amount actually paid out.
+5. Agent to receive the refund. The Owner appoints the Firm as its agent to receive the refund check for this claim and directs the agency to mail it to the Firm's mailing address. The check remains the Owner's property. The Firm will never endorse, deposit or cash it. The Firm will verify the check and mail it, uncashed, to the Owner by tracked mail within 5 business days of receiving it. If the agency mails the check or any notice to the Owner or the payer instead, the Owner will send the Firm a copy within 10 days, and the fee is still owed.
 
-6. Cancellation. The Owner may cancel this agreement at no cost by emailing claims@whitmorekane.com any time before the Firm files the refund request with the agency. Once the request is filed, this agreement cannot be cancelled, and the fee in section 5 applies to the refund even if the Owner or anyone acting for the Owner later deals with the agency directly.
+6. Fee. The fee is ${p.feePct}% of the Recovered Amount. "Recovered Amount" means the full refund or credit the agency approves, including any part the agency applies to other balances, summonses or debts owed by the Owner or the payer instead of paying it out. The fee is owed whether the Recovered Amount is paid by check, applied as an offset, or both. It is based on the actual Recovered Amount, not the estimate above. No fee is owed if nothing is recovered, and there are no upfront fees.
 
-7. Accuracy. The Owner confirms that the information and documents it provides are true and that the signer is authorized to act for the Owner.
+7. When the fee is due. The Firm will invoice the fee once the agency issues a refund or approves a credit or offset, whichever comes first. The invoice is due within 30 days. Unpaid amounts after 30 days accrue interest at 1% per month, and the Owner will pay reasonable costs of collection.
 
-8. Electronic signature. The Owner agrees to sign electronically. The signature drawn below is the Owner's legal signature on this agreement and, once the Owner reviews and approves it, on the agency refund request.`;
+8. Cancellation. The Owner may cancel this agreement at no cost by emailing claims@whitmorekane.com any time before the Firm files the refund request with the agency. Once the request is filed, this agreement cannot be cancelled, and the fee in section 6 applies to the refund even if the Owner or anyone acting for the Owner later deals with the agency directly.
+
+9. Accuracy. The Owner confirms that the information and documents it provides are true and that the signer is authorized to act for the Owner.
+
+10. Not a law firm. ${FIRM} is not a law firm, does not give legal advice and is not affiliated with the City of New York or any of its agencies.
+
+11. Governing law. This agreement is governed by New York law. Any dispute will be resolved in the state or federal courts in New York County, New York.
+
+12. Electronic signature. The Owner agrees to sign electronically. The signature drawn below is the Owner's legal signature on this agreement and, once the Owner reviews and approves it, on the agency refund request.`;
 }
 
 export async function sha256(text: string) {

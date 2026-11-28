@@ -55,8 +55,10 @@ async function invoiceFee(f: FormData) {
   const id = String(f.get('id'));
   const { data: c } = await admin.from('claims').select('fee_pct').eq('id', id).single();
   const { data: l } = await admin.from('claim_ledger').select('*').eq('claim_id', id).single();
-  const fee = Math.round(Number(l?.refunded || 0) * Number(c?.fee_pct || 0)) / 100;
-  if (fee > 0) await admin.from('payments').insert({ claim_id: id, kind: 'fee_invoiced', amount: fee, notes: `${c?.fee_pct}% of ${usd(l?.refunded)}` });
+  // Fee is on the full Recovered Amount: cash refunded plus credits the agency offset.
+  const recovered = Number(l?.refunded || 0) + Number(l?.offset || 0);
+  const fee = Math.round(recovered * Number(c?.fee_pct || 0)) / 100 - Number(l?.fee_invoiced || 0);
+  if (fee > 0) await admin.from('payments').insert({ claim_id: id, kind: 'fee_invoiced', amount: fee, notes: `${c?.fee_pct}% of ${usd(recovered)} recovered (refunded ${usd(l?.refunded)} + offset ${usd(l?.offset)})` });
   revalidatePath(`/admin/claims/${id}`);
 }
 
@@ -165,7 +167,7 @@ export default async function ClaimAdmin({ params }: { params: Promise<{ id: str
         {Number(l?.refunded || 0) > 0 && (
           <form action={invoiceFee} className="mt-3">
             <input type="hidden" name="id" value={c.id} />
-            <button className="text-sm underline">Invoice {Number(c.fee_pct)}% of refunded amount</button>
+            <button className="text-sm underline">Invoice {Number(c.fee_pct)}% of recovered amount (refund + offsets)</button>
           </form>
         )}
       </div>

@@ -25,7 +25,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ cod
   const verifiedAt = v?.[0]?.verified_at;
   if (!verifiedAt) return NextResponse.json({ error: 'Please confirm your email with the code we sent.' }, { status: 403 });
 
-  const text = agreementText({ respondent: claim.respondent_name, amount: Number(claim.amount || 0), feePct: Number(claim.fee_pct) });
+  const text = agreementText({ respondent: claim.respondent_name, amount: Number(claim.amount || 0), feePct: Number(claim.fee_pct), code: claim.claim_code });
   const hash = await sha256(text);
   const ip = req.headers.get('x-forwarded-for')?.split(',')[0] || null;
   const ua = req.headers.get('user-agent');

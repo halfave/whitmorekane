@@ -118,7 +118,8 @@ function Summary({ view }: { view: View }) {
       </div>
       <p className="bg-[#f4efe6] p-3 text-[12px] leading-relaxed text-[#4a5550] sm:col-span-2">
         {FIRM} handles the paperwork, the agency and any issues that come up for {view.feePct}% of what we recover. You don’t pay
-        unless we recover your funds.
+        unless we recover your funds. The fee applies to the full amount recovered, even if the City uses part of it to pay
+        your other open balances.
       </p>
     </div>
   );
@@ -130,7 +131,7 @@ function AuthorizeStep({ view, code, zip, onDone }: { view: View; code: string; 
   const [otp, setOtp] = useState(''); const [sent, setSent] = useState(false); const [verified, setVerified] = useState('');
   const [showEsign, setShowEsign] = useState(false);
   const [err, setErr] = useState(''); const [busy, setBusy] = useState(false); const [vBusy, setVBusy] = useState(false);
-  const text = agreementText({ respondent: view.respondent, amount: view.amount, feePct: view.feePct });
+  const text = agreementText({ respondent: view.respondent, amount: view.amount, feePct: view.feePct, code: view.code });
   const emailOk = verified && verified === f.signerEmail.trim().toLowerCase();
 
   async function verify(step: 'send' | 'check') {
@@ -159,7 +160,7 @@ function AuthorizeStep({ view, code, zip, onDone }: { view: View; code: string; 
       <pre className="mt-5 max-h-72 overflow-auto whitespace-pre-wrap border border-[#e6e0d5] bg-[#fbf9f5] p-4 font-[family-name:var(--font-display)] text-[13px] leading-relaxed text-[#2b3631]">{text}</pre>
       <div className="mt-6 grid gap-4 sm:grid-cols-2">
         <label className={label}>Your full name<input required className={input} value={f.signerName} onChange={(e) => setF({ ...f, signerName: e.target.value })} /></label>
-        <label className={label}>Title (e.g. Member, Managing Agent)<input className={input} value={f.signerTitle} onChange={(e) => setF({ ...f, signerTitle: e.target.value })} /></label>
+        <label className={label}>Title (e.g. President, Member, Officer)<input className={input} value={f.signerTitle} onChange={(e) => setF({ ...f, signerTitle: e.target.value })} /></label>
         <div className="sm:col-span-2">
           <label className={label}>Email
             <div className="mt-1 flex gap-2">
