@@ -9,7 +9,7 @@ export const metadata = { title: 'Refund tracker', robots: { index: false, follo
 export default async function Sushi() {
   if (!(await isAdmin())) redirect('/admin/login?next=/sushi');
   const [{ data: claims }, { data: docs }, { data: infos }] = await Promise.all([
-    admin.from('claims').select('*'),
+    admin.from('claims').select('*').is('merged_into', null),
     admin.from('documents').select('*').order('uploaded_at'),
     admin.from('claimant_info').select('claim_id'),
   ]);

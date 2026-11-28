@@ -45,7 +45,7 @@ export default async function AdminHome({ searchParams }: { searchParams: Promis
   await requireAdmin();
   const { e } = await searchParams;
   const [{ data: claims }, { data: ledger }] = await Promise.all([
-    admin.from('claims').select('*').order('created_at', { ascending: false }),
+    admin.from('claims').select('*').is('merged_into', null).order('created_at', { ascending: false }),
     admin.from('claim_ledger').select('*'),
   ]);
   const L = new Map((ledger || []).map((r: any) => [r.claim_id, r]));
