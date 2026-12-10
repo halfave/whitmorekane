@@ -1,4 +1,4 @@
-export const UPDATED = 'November 24, 2026';
+export const UPDATED = 'December 10, 2026';
 
 export default function LegalPage({ title, intro, sections }: { title: string; intro?: string; sections: [string, React.ReactNode][] }) {
   return (
