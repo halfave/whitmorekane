@@ -22,7 +22,7 @@ export async function ppu1ForClaim(claimId: string) {
     // The agency mails the check to us; we verify it and forward it to the owner (agreement §4).
     mailingAddress: firm ? `c/o Whitmore Kane, ${firm}` : info?.mailing_address || '',
     respondent: c.respondent_name,
-    summons: c.violation_number || (c.summons_numbers || []).join(', '),
+    summons: (c.summons_numbers?.length ? c.summons_numbers : [c.violation_number]).filter(Boolean).join(', '),
     reason: 'overpayment',
     signaturePng: signed ? a?.signature_png : null,
     signedAt: signed ? new Date(c.refund_request_signed_at) : null,

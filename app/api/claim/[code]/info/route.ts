@@ -18,8 +18,9 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ cod
   const payUnknown = !!b.payUnknown;
   const { data: docs } = await admin.from('documents').select('kind').eq('claim_id', claim.id);
   const kinds = new Set((docs || []).map((d: any) => d.kind));
-  if (!payUnknown && !kinds.has('proof_of_payment')) {
-    return NextResponse.json({ error: 'Upload a payment document, or tick “I can’t find it.”' }, { status: 400 });
+  const { count: cant } = await admin.from('refund_records').select('ticket_number', { count: 'exact', head: true }).eq('claim_id', claim.id).eq('proof_unavailable', true);
+  if (!payUnknown && !kinds.has('proof_of_payment') && !cant) {
+    return NextResponse.json({ error: 'Upload proof for at least one record, or tick “I can’t find it.”' }, { status: 400 });
   }
 
   const amt = s('payAmount').replace(/[$,]/g, '');

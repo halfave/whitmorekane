@@ -66,7 +66,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ cod
       subject: `Your signed agreement – claim ${claim.claim_code}`,
       heading: 'Your signed agreement',
       cta: { label: 'Return to your claim', url: `https://whitmorekane.com/claim/${claim.claim_code}` },
-      text: `Hi ${name},\n\nThanks for signing. Your signed recovery agreement for ${claim.respondent_name} is attached. Keep it for your records.\n\nNext, return to your claim page to finish the remaining steps.\n\nYou can cancel at no cost until we file your refund request: email claims@whitmorekane.com with your claim code.\n\nWhitmore Kane\nclaims@whitmorekane.com`,
+      text: `Hi ${name},\n\nThanks for signing. Your signed recovery agreement for ${claim.respondent_name} is attached. Keep it for your records.\n\nNext, return to your claim page to finish the remaining steps.\n\nWe now have six months to recover your funds. You pay nothing unless money comes back. Questions? Email claims@whitmorekane.com with your claim code.\n\nWhitmore Kane\nclaims@whitmorekane.com`,
       attachments: [{ filename: file, content: bytes }],
     });
     if (sent) await admin.from('authorizations').update({ copy_emailed_at: new Date().toISOString() }).eq('id', auth.id);

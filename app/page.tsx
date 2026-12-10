@@ -142,5 +142,5 @@ const FAQ = [
   { q: 'How do I get paid?', a: 'As your agent, we receive the agency’s check. We never cash or deposit it: we verify it and mail it to you uncashed, then invoice our fee after you receive it.' },
   { q: 'What will you need from me?', a: 'An electronic signature and a few details about the original payment. We never ask for a Social Security number.' },
   { q: 'How long does it take?', a: 'Your part takes about ten minutes. The agency then takes several weeks to process the refund.' },
-  { q: 'Can I cancel?', a: 'Yes, at no cost, any time before we file your refund request with the agency. After we file, it can’t be cancelled.' },
+  { q: 'Can I cancel?', a: 'Not after you sign. Signing gives us six months to recover your funds, and you still pay nothing unless money comes back. If we haven’t filed your request within six months, the agreement ends and you owe nothing.' },
 ];

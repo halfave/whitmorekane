@@ -1,6 +1,6 @@
 export const FIRM = 'Whitmore Kane';
 export const FIRM_LEGAL = 'Whitmore Kane LLC';
-export const AGREEMENT_VERSION = '2026-12-09a';
+export const AGREEMENT_VERSION = '2026-12-09b';
 
 export function agreementText(p: { respondent: string; amount: number; feePct: number; code?: string }) {
   const amt = p.amount.toLocaleString('en-US', { style: 'currency', currency: 'USD' });
@@ -10,7 +10,7 @@ Owner: ${p.respondent}
 Firm: ${FIRM_LEGAL}${p.code ? `\nClaim: ${p.code}` : ''}
 Estimated amount: ${amt}
 
-1. You may recover these funds yourself. You do not need ${FIRM} or any other firm to claim money owed to you. You can contact the holding agency directly and pay no fee.
+1. You may recover these funds yourself. You do not need ${FIRM} or any other firm to claim money owed to you. Before signing this agreement, you can contact the holding agency directly and pay no fee. Once you sign, section 8 applies.
 
 2. Scope and authorization. This agreement covers only refunds of duplicate payments, overpayments and payments on dismissed violations on the record or records identified for this claim, and any other records the Owner adds to the refund request it signs. The Owner authorizes the Firm to identify the funds, prepare the refund request for the Owner's signature, submit it with supporting documents to the holding agency, and communicate with that agency on the Owner's behalf about this refund only.
 
@@ -24,7 +24,7 @@ Estimated amount: ${amt}
 
 7. When the fee is due. The Firm will invoice the fee once the agency issues a refund or approves a credit or offset, whichever comes first. The invoice is due within 30 days. Unpaid amounts after 30 days accrue interest at 1% per month, and the Owner will pay reasonable costs of collection.
 
-8. Cancellation. The Owner may cancel this agreement at no cost by emailing claims@whitmorekane.com any time before the Firm files the refund request with the agency. Once the request is filed, this agreement cannot be cancelled, and the fee in section 6 applies to the refund even if the Owner or anyone acting for the Owner later deals with the agency directly.
+8. Term and no cancellation. This agreement takes effect when the Owner signs it and the Owner cannot cancel it. The Firm has an exclusive period of six (6) months from the signing date to recover the funds. During that period the Owner will not seek the refund itself or through anyone else, and the fee in section 6 applies to any refund, credit or offset the agency approves on the records in this claim, even if the Owner or anyone acting for the Owner deals with the agency directly. If the Firm has filed a refund request within the six months, this agreement continues until the agency decides that request. If the Firm has not filed a refund request within the six months, this agreement ends and no fee is owed.
 
 9. Accuracy. The Owner confirms that the information and documents it provides are true and that the signer is authorized to act for the Owner.
 

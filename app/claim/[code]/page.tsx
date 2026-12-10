@@ -6,10 +6,11 @@ import { agreementText, FIRM } from '@/lib/agreement';
 import SignaturePad from '@/components/SignaturePad';
 import PaymentExamples from '@/components/PaymentExamples';
 import AddressLookup from '@/components/AddressLookup';
+import ProofList, { type ProofRecord } from '@/components/ProofList';
 
 type View = {
   code: string; respondent: string; amount: number; agency: string; feePct: number; status: string;
-  signed: boolean; hasInfo: boolean; hasForwardAddress: boolean; docs: string[]; refundRequestSigned: boolean; filedAt: string | null; respondentAddress?: string | null;
+  signed: boolean; hasInfo: boolean; hasForwardAddress: boolean; docs: string[]; records?: ProofRecord[]; refundRequestSigned: boolean; filedAt: string | null; respondentAddress?: string | null;
   details: { summons: string[]; property: string | null; penalty: number | null; paid: number | null } | null;
 };
 
@@ -57,7 +58,7 @@ export default function ClaimPage({ params }: { params: Promise<{ code: string }
         {!view && !err && <div className={card}>Loading your claim…</div>}
         {view && <Summary view={view} />}
         {step === 1 && <AuthorizeStep view={view!} code={code} zip={zip} onDone={setView} />}
-        {step === 2 && <DetailsStep view={view!} code={code} zip={zip} onDone={setView} />}
+        {step === 2 && <DetailsStep view={view!} code={code} zip={zip} onDone={setView} onView={setView} />}
         {step === 3 && <RefundRequestStep code={code} zip={zip} agency={view!.agency} onDone={setView} />}
         {step === 4 && <Track view={view!} code={code} zip={zip} onDone={setView} />}
         <p className="text-center text-[13px] text-[#6b756f]">
@@ -69,7 +70,7 @@ export default function ClaimPage({ params }: { params: Promise<{ code: string }
 }
 
 function Steps({ step }: { step: number }) {
-  const s = ['Sign the agreement', 'Upload your old receipt', 'Sign the refund request'];
+  const s = ['Sign the agreement', 'Upload your old receipts', 'Sign the refund request'];
   return (
     <ol className="mx-auto mt-8 grid max-w-2xl grid-cols-3 gap-3 text-left">
       {s.map((l, i) => {
@@ -99,7 +100,7 @@ function Summary({ view }: { view: View }) {
         <p className="mt-2 text-[14px] text-[#4a5550]">Held by {view.agency}.</p>
         {view.details ? (
           <dl className="mt-3 grid gap-1 text-[14px]">
-            <div><dt className="inline text-[#6b756f]">Record number: </dt><dd className="inline font-medium">{view.details.summons.join(', ')}</dd></div>
+            <div><dt className="inline text-[#6b756f]">Record number{view.details.summons.length > 1 ? 's' : ''}: </dt><dd className="inline font-medium">{view.details.summons.join(', ')}</dd></div>
             {view.details.property && <div><dt className="inline text-[#6b756f]">Property: </dt><dd className="inline">{view.details.property}</dd></div>}
             {view.details.paid != null && view.details.penalty != null && (
               <div className="mt-1">
@@ -190,8 +191,8 @@ function AuthorizeStep({ view, code, zip, onDone }: { view: View; code: string; 
       {showEsign && <pre className="mt-2 max-h-60 overflow-auto whitespace-pre-wrap border border-[#e6e0d5] bg-[#fbf9f5] p-4 font-[family-name:var(--font-display)] text-[12px] leading-relaxed text-[#2b3631]">{ESIGN_DISCLOSURE}</pre>}
       <label className="mt-3 flex items-start gap-2 text-[14px]">
         <input type="checkbox" checked={f.accept} onChange={(e) => setF({ ...f, accept: e.target.checked })} className="mt-1 accent-[#13302a]" />
-        I am authorized to act for {view.respondent}. I agree to the terms above, including that I can cancel only until the
-        refund request is filed.
+        I am authorized to act for {view.respondent}. I agree to the terms above, including that I cannot cancel after signing and that
+        Whitmore Kane has six months to recover these funds.
       </label>
       {err && <p className="mt-3 text-[14px] text-red-700">{err}</p>}
       <button disabled={busy || !f.accept || !f.esignConsent || !emailOk} className={`mt-6 ${btn}`}>{busy ? 'Signing…' : 'Sign and continue'}</button>
@@ -199,7 +200,9 @@ function AuthorizeStep({ view, code, zip, onDone }: { view: View; code: string; 
   );
 }
 
-function DetailsStep({ view, code, zip, onDone }: { view: View; code: string; zip: string; onDone: (v: View) => void }) {
+function DetailsStep({ view, code, zip, onDone, onView }: { view: View; code: string; zip: string; onDone: (v: View) => void; onView: (v: View) => void }) {
+  const records = view.records || [];
+  const many = records.length > 1;
   const [f, setF] = useState({
     entityName: view.respondent, paidBy: 'yes', payerName: '',
     payUnknown: false,
@@ -239,7 +242,7 @@ function DetailsStep({ view, code, zip, onDone }: { view: View; code: string; zi
   return (
     <form onSubmit={submit} className="grid gap-6">
       <div className={card}>
-        <h2 className="text-[22px] font-medium uppercase text-[#13302a]">Step 2 · Upload your old receipt</h2>
+        <h2 className="text-[22px] font-medium uppercase text-[#13302a]">Step 2 · Upload your old receipt{many ? 's' : ''}</h2>
         <p className="mt-2 text-[14px] text-[#4a5550]">
           Nothing to pay here. To release your refund, the agency needs proof of the payment you already made. The agency mails the check to us so we can verify the amount and
           confirm payment before it reaches you. We will never cash your check.
@@ -256,15 +259,15 @@ function DetailsStep({ view, code, zip, onDone }: { view: View; code: string; zi
 
         <div className="mt-8 border-t border-[#e6e0d5] pt-6">
           <h3 className="text-[18px] font-semibold text-[#13302a]">Proof of the payment you already made</h3>
-          <p className="mt-1 text-[14px] text-[#4a5550]">One document is all we need. You don’t have to type anything in.</p>
+          <p className="mt-1 text-[14px] text-[#4a5550]">{many ? `Your claim covers ${records.length} payments. We need a receipt for each, and one receipt can cover several.` : 'One document is all we need.'} You don’t have to type anything in.</p>
           <div className={f.payUnknown ? 'pointer-events-none opacity-50' : ''}>
             <ol className="mt-5 grid gap-6">
               <li>
                 <div className="text-[14px] font-semibold text-[#13302a]"><span className="mr-2 inline-grid h-6 w-6 place-items-center rounded-full bg-[#13302a] text-[12px] text-white">1</span>
-                  Find proof that you paid {view.details?.paid != null ? <span className="text-[#a8703f]">{usd(view.details.paid)}</span> : 'the original amount'}
+                  {many ? 'Find proof of each payment listed in step 3' : <>Find proof that you paid {view.details?.paid != null ? <span className="text-[#a8703f]">{usd(view.details.paid)}</span> : 'the original amount'}</>}
                 </div>
                 <p className="mt-1 text-[13px] text-[#4a5550]">Any one of these works:</p>
-                <PaymentExamples violation={view.details?.summons?.[0]} respondent={view.respondent} paid={view.details?.paid} />
+                <PaymentExamples violation={view.details?.summons?.[0]} respondent={view.respondent} paid={many ? records[0]?.paid ?? undefined : view.details?.paid} />
                 <details className="group mt-4 border border-[#ddd5c7] bg-[#fbf9f5]">
                   <summary className="cursor-pointer list-none px-4 py-3 text-[14px] font-medium text-[#13302a]">
                     <span className="mr-2 inline-block transition group-open:rotate-90">›</span>Where to look
@@ -280,8 +283,8 @@ function DetailsStep({ view, code, zip, onDone }: { view: View; code: string; zi
               <li>
                 <div className="text-[14px] font-semibold text-[#13302a]"><span className="mr-2 inline-grid h-6 w-6 place-items-center rounded-full bg-[#13302a] text-[12px] text-white">2</span>Check that it shows</div>
                 <ul className="mt-2 grid gap-1.5 bg-[#fbf9f5] p-4 text-[14px] text-[#4a5550]">
-                  <li>✓ The violation number{view.details?.summons?.[0] ? <> (<b className="text-[#13302a]">{view.details.summons[0]}</b>)</> : null} or “ECB”</li>
-                  <li>✓ The amount paid{view.details?.paid != null ? <> (<b className="text-[#13302a]">{usd(view.details.paid)}</b>)</> : null}, or a breakdown that adds up to it</li>
+                  <li>✓ The record number{!many && view.details?.summons?.[0] ? <> (<b className="text-[#13302a]">{view.details.summons[0]}</b>)</> : many ? ' shown on each payment below' : null} or “ECB”</li>
+                  <li>✓ The amount paid{!many && view.details?.paid != null ? <> (<b className="text-[#13302a]">{usd(view.details.paid)}</b>)</> : null}, or a breakdown that adds up to it</li>
                   <li>✓ The date it was paid</li>
                 </ul>
                 <p className="mt-2 text-[13px] text-[#6b6a64]">
@@ -290,16 +293,18 @@ function DetailsStep({ view, code, zip, onDone }: { view: View; code: string; zi
                 </p>
               </li>
               <li>
-                <div className="text-[14px] font-semibold text-[#13302a]"><span className="mr-2 inline-grid h-6 w-6 place-items-center rounded-full bg-[#13302a] text-[12px] text-white">3</span>Upload it</div>
-                <div className="mt-2">
-                  <Upload kind="proof_of_payment" title="Choose a file" hint="PDF or a phone photo. For a check, include the front and back." req />
+                <div className="text-[14px] font-semibold text-[#13302a]"><span className="mr-2 inline-grid h-6 w-6 place-items-center rounded-full bg-[#13302a] text-[12px] text-white">3</span>{many ? 'Upload a receipt for each payment' : 'Upload it'}</div>
+                <div className="mt-3">
+                  {records.length > 0
+                    ? <ProofList records={records} code={code} zip={zip} onView={onView} />
+                    : <Upload kind="proof_of_payment" title="Choose a file" hint="PDF or a phone photo. For a check, include the front and back." req />}
                 </div>
               </li>
             </ol>
           </div>
           <label className="mt-5 flex items-start gap-2 text-[14px]">
             <input type="checkbox" checked={f.payUnknown} onChange={(e) => setF({ ...f, payUnknown: e.target.checked })} className="mt-1 accent-[#13302a]" />
-            I can’t find any of these. Please request the payment record from the agency for me.
+            I can’t find {many ? 'any of these' : 'it'}. Please request the payment record{many ? 's' : ''} from the agency for me.
           </label>
         </div>
         {err && <p className="mt-4 text-[14px] text-red-700">{err}</p>}
@@ -360,7 +365,7 @@ function Track({ view, code, zip, onDone }: { view: View; code: string; zip: str
       <div className="border border-[#ecdcb8] bg-[#fbf6e9] p-6 sm:p-8">
         <h2 className="text-[22px] font-medium text-[#13302a]">Here’s what’s next</h2>
         <ul className="mt-4 grid gap-2 text-[15px] text-[#2b3631] [&>li]:ml-5 [&>li]:list-[square] [&>li]:marker:text-[#a8703f]">
-          <li>We’ll file your refund request with {view.agency} within <b>2 business days</b>. You can cancel free until then.</li>
+          <li>We’ll file your refund request with {view.agency} within <b>2 business days</b>.</li>
           <li>The agency reviews it. This usually takes <b>several weeks to a few months</b>. If it asks for anything, we’ll handle it and email you only if we need you.</li>
           <li>The agency mails the check to us as your agent. We never cash it.</li>
           <li>We mail it to you uncashed by tracked mail within <b>5 business days</b>. After you receive it, we invoice our 15% fee.</li>
@@ -373,6 +378,13 @@ function Track({ view, code, zip, onDone }: { view: View; code: string; zip: str
         Hi, I’m Susan. Email me at <a className="text-[#a8703f] underline" href={`mailto:claims@whitmorekane.com?subject=Claim%20${code}`}>claims@whitmorekane.com</a> if you need any help!
       </div>
     </div>
+    {!paid && (view.records || []).some((r) => !r.proof) && (
+      <div className={card}>
+        <h2 className="text-[22px] font-medium uppercase text-[#13302a]">Receipts still needed</h2>
+        <p className="mb-4 mt-2 text-[14px] text-[#4a5550]">Add any receipts you’ve found since. Each one we have speeds up that payment’s refund.</p>
+        <ProofList records={view.records || []} code={code} zip={zip} onView={onDone} />
+      </div>
+    )}
     <div className={card}>
       <h2 className="text-[22px] font-medium uppercase text-[#13302a]">Status</h2>
       <ol className="mt-6 grid gap-0">

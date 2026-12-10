@@ -30,14 +30,35 @@ export async function publicView(c: any) {
   let hasInfo = false;
   let hasForwardAddress = false;
   let docs: string[] = [];
+  let records: any[] = [];
+  const summons: string[] = c.summons_numbers?.length ? c.summons_numbers : c.violation_number ? [c.violation_number] : [];
   if (signed) {
-    const [{ data: info }, { data: d }] = await Promise.all([
+    const [{ data: info }, { data: d }, { data: recs }] = await Promise.all([
       admin.from('claimant_info').select('mailing_address').eq('claim_id', c.id).maybeSingle(),
-      admin.from('documents').select('kind').eq('claim_id', c.id),
+      admin.from('documents').select('kind,summons_number,file_name,storage_path,uploaded_at').eq('claim_id', c.id).order('uploaded_at'),
+      admin.from('refund_records').select('ticket_number,violation_date,property_address,property_borough,paid_amount,penalty_imposed,credit,proof_unavailable').eq('claim_id', c.id),
     ]);
     hasInfo = !!info;
     hasForwardAddress = !!info?.mailing_address;
     docs = Array.from(new Set((d || []).map((x: any) => x.kind)));
+    // One line per summons, each with its own proof of payment.
+    const proofs = (d || []).filter((x: any) => x.kind === 'proof_of_payment');
+    const whole = proofs.filter((x: any) => !x.summons_number);
+    const R = new Map((recs || []).map((r: any) => [r.ticket_number, r]));
+    records = summons.map((n) => {
+      const r: any = R.get(n);
+      const mine = proofs.filter((x: any) => x.summons_number === n);
+      const p = mine[mine.length - 1] || (summons.length === 1 ? whole[whole.length - 1] : null);
+      return {
+        summons: n,
+        year: r?.violation_date ? Number(String(r.violation_date).slice(0, 4)) : c.violation_date && summons.length === 1 ? Number(String(c.violation_date).slice(0, 4)) : null,
+        property: r ? [r.property_address, r.property_borough && r.property_borough[0] + r.property_borough.slice(1).toLowerCase()].filter(Boolean).join(', ') : summons.length === 1 ? c.property_address : null,
+        paid: r?.paid_amount != null ? Number(r.paid_amount) : summons.length === 1 && c.amount_paid != null ? Number(c.amount_paid) : null,
+        credit: r?.credit != null ? Number(r.credit) : summons.length === 1 ? Number(c.amount) : null,
+        proof: p ? { fileName: p.file_name || 'Uploaded file', path: p.storage_path } : null,
+        cantFind: !!r?.proof_unavailable,
+      };
+    });
   }
   return {
     code: c.claim_code,
@@ -50,12 +71,13 @@ export async function publicView(c: any) {
     hasInfo,
     hasForwardAddress,
     docs,
+    records,
     refundRequestSigned: !!c.refund_request_signed_at,
     filedAt: c.filed_at,
     respondentAddress: signed ? c.respondent_address || null : null,
     details: signed
       ? {
-          summons: c.violation_number ? [c.violation_number] : c.summons_numbers,
+          summons,
           property: c.property_address,
           penalty: c.penalty_imposed != null ? Number(c.penalty_imposed) : null,
           paid: c.amount_paid != null ? Number(c.amount_paid) : null,
