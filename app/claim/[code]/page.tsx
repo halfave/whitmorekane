@@ -117,7 +117,8 @@ function Steps({ step }: { step: number }) {
             <div className={`text-[11px] font-bold uppercase tracking-[0.15em] ${now ? 'text-[#a8703f]' : done ? 'text-[#a8703f]' : 'text-[#9a9388]'}`}>
               {done ? '✓ Done' : `Step ${n}`}
             </div>
-            <div className={`text-[13px] font-medium sm:text-[14px] ${now ? 'text-[#13302a]' : done ? 'text-[#4a5550]' : 'text-[#9a9388]'}`}>{l}</div>
+            {/* A step's name appears only once the owner reaches it. */}
+            {(done || now) && <div className={`text-[13px] font-medium sm:text-[14px] ${now ? 'text-[#13302a]' : 'text-[#4a5550]'}`}>{l}</div>}
           </li>
         );
       })}
@@ -149,9 +150,7 @@ function Summary({ view }: { view: View }) {
               <div className="mt-1">You’re owed <b>{usd(view.amount)}</b> back{view.details.summons.length > 1 ? ` across ${view.details.summons.length} payments` : ''}.</div>
             )}
           </dl>
-        ) : (
-          <p className="mt-2 text-[13px] text-[#6b756f]">Your record details appear here once you sign.</p>
-        )}
+        ) : null}
       </div>
       <div className="border-t border-[#e6e0d5] pt-4 text-left sm:border-l sm:border-t-0 sm:pl-8 sm:pt-0 sm:text-right">
         <div className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#6b756f]">Amount</div>
