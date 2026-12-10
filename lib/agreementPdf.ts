@@ -114,7 +114,10 @@ export async function agreementPdf(p: {
   let fy = y - 6;
   for (const [k, v] of fields) {
     page.drawText(k.toUpperCase(), { x: M + 14, y: fy, size: 7.5, font: sansBold, color: grey });
-    page.drawText(v, { x: M + 130, y: fy, size: 10.5, font: k === 'Owner' ? serifBold : serif, color: ink });
+    const vf = k === 'Owner' ? serifBold : serif;
+    let vs = 10.5; // long owner names shrink to stay inside the box
+    while (vs > 6.5 && vf.widthOfTextAtSize(v, vs) > CW - 144) vs -= 0.25;
+    page.drawText(v, { x: M + 130, y: fy, size: vs, font: vf, color: ink });
     fy -= rowH;
   }
   y -= boxH + 16;
@@ -159,7 +162,12 @@ export async function agreementPdf(p: {
   ];
   const right = ['Name: Susan Wu', 'Title: Manager', 'For: Whitmore Kane LLC', `Date: ${signedDate}`];
   for (let i = 0; i < left.length; i++) {
-    page.drawText(left[i], { x: xL, y: ly, size: 9.5, font: serif, color: ink });
+    // Long owner or signer names shrink to stay inside their column.
+    let sz = 9.5;
+    while (sz > 6 && serif.widthOfTextAtSize(left[i], sz) > colW - 12) sz -= 0.25;
+    let txt = left[i];
+    while (txt.length > 8 && serif.widthOfTextAtSize(txt, sz) > colW - 12) txt = txt.slice(0, -2);
+    page.drawText(txt === left[i] ? txt : `${txt}...`, { x: xL, y: ly, size: sz, font: serif, color: ink });
     page.drawText(right[i], { x: xR, y: ly, size: 9.5, font: serif, color: ink });
     ly -= 13;
   }

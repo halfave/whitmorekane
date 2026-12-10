@@ -341,7 +341,7 @@ function Track({ view, code, zip, onDone }: { view: View; code: string; zip: str
   const items = [
     { t: 'Agreement signed', done: true },
     { t: 'Refund request signed', done: true },
-    { t: `Filed with ${view.agency}`, done: filed, d: filed ? (view.filedAt ? new Date(view.filedAt).toLocaleDateString() : '') : 'We file within 2 business days.' },
+    { t: `Filed with ${view.agency}`, done: filed, d: filed ? (view.filedAt ? new Date(view.filedAt).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'America/New_York' }) : '') : 'We file within 2 business days.' },
     { t: 'Agency review', done: paid, d: paid ? '' : 'Checks are typically issued 3 to 4 weeks after a claim is accepted. We handle any questions that come up.' },
     { t: 'Check received and verified', done: paid, d: paid ? day(view.check?.receivedOn) : 'The agency mails the check to us. You’ll see an image of it here.' },
     { t: 'Fee paid by bank transfer', done: paid && feePaid, d: paid && feePaid ? '' : `Our ${view.feePct}% fee is paid here once your check has arrived.` },
