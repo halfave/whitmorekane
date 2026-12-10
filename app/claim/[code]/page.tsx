@@ -63,7 +63,7 @@ export default function ClaimPage({ params }: { params: Promise<{ code: string }
 
   return (
     <div className="font-[family-name:var(--font-display)]">
-      <section className="bg-[#f4efe6]">
+      <section className={view ? 'bg-[#f4efe6]' : 'hidden'}>
         <div className="mx-auto max-w-3xl px-4 py-8 text-center">
           {step === 4 && <h1 className="text-[30px] font-medium uppercase leading-tight text-[#13302a] sm:text-[36px]">Your claim is in progress</h1>}
           {view && <Steps step={step} />}
@@ -88,7 +88,7 @@ export default function ClaimPage({ params }: { params: Promise<{ code: string }
         {view && <Summary view={view} />}
         {step === 1 && <AuthorizeStep view={view!} code={code} zip={zip} onDone={setView} />}
         {step === 2 && <DetailsStep view={view!} code={code} zip={zip} onDone={setView} onView={setView} />}
-        {step === 3 && <RefundRequestStep code={code} zip={zip} agency={view!.agency} onDone={setView} />}
+        {step === 3 && <RefundRequestStep code={code} zip={zip} agency={view!.agency} count={view!.details?.summons.length || 1} onDone={setView} />}
         {step === 4 && <Track view={view!} code={code} zip={zip} onDone={setView} />}
         <p className="text-center text-[13px] text-[#6b756f]">
           Questions? Email <a className="underline" href={`mailto:claims@whitmorekane.com?subject=Claim%20${code}`}>claims@whitmorekane.com</a> with your claim code.
@@ -297,7 +297,7 @@ function DetailsStep({ view, code, zip, onDone, onView }: { view: View; code: st
   );
 }
 
-function RefundRequestStep({ code, zip, agency, onDone }: { code: string; zip: string; agency: string; onDone: (v: View) => void }) {
+function RefundRequestStep({ code, zip, agency, count, onDone }: { code: string; zip: string; agency: string; count: number; onDone: (v: View) => void }) {
   const [certify, setCertify] = useState(false);
   const [err, setErr] = useState(''); const [busy, setBusy] = useState(false);
   const pdf = `/api/claim/${code}/refund-request?zip=${encodeURIComponent(zip)}`;
@@ -313,7 +313,7 @@ function RefundRequestStep({ code, zip, agency, onDone }: { code: string; zip: s
     <div className={card}>
       <h2 className="text-[22px] font-medium uppercase text-[#13302a]">Step 3 · Sign the refund request</h2>
       <p className="mt-2 text-[14px] text-[#4a5550]">
-        We’ve filled in {agency}’s official refund request from your details. Check it, then sign. We’ll file it with your documents.
+        We’ve filled in {agency}’s official refund request from your details.{count > 1 ? ` It has one page for each of your ${count} payments.` : ''} Check it, then sign{count > 1 ? ' once for all of them' : ''}. We’ll file it with your documents.
       </p>
       {/* Phones don't show PDFs inside a page, so they get a button; larger screens get the preview. */}
       <a href={pdf} target="_blank" rel="noreferrer" className="mt-5 flex items-center justify-center rounded-full border border-[#13302a] px-6 py-3 text-[14px] font-semibold text-[#13302a] sm:hidden">Open the refund request</a>
@@ -324,7 +324,7 @@ function RefundRequestStep({ code, zip, agency, onDone }: { code: string; zip: s
       <label className="mt-5 flex items-start gap-2 text-[14px]">
         <input type="checkbox" checked={certify} onChange={(e) => setCertify(e.target.checked)} className="mt-1 accent-[#13302a]" />
         <span>I certify under penalty of perjury that I am authorized to submit this request and that, to the best of my knowledge,
-        the information on it and in the attachments is true. Apply my signature to this form.</span>
+        the information on it and in the attachments is true. Apply my signature to {count > 1 ? 'each page of this form' : 'this form'}.</span>
       </label>
       {err && <p className="mt-3 text-[14px] text-red-700">{err}</p>}
       <button onClick={sign} disabled={busy || !certify} className={`mt-6 ${btn}`}>{busy ? 'Signing…' : 'Sign refund request'}</button>
