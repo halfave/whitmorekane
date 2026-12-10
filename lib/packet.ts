@@ -14,7 +14,8 @@ export async function ppu1ForClaim(claimId: string) {
   if (!c) return null;
   const a = auths?.[0];
   const signed = !!c.refund_request_signed_at;
-  const firm = process.env.FIRM_MAILING_ADDRESS;
+  // The agency's check always comes to the firm; the env var only overrides the address.
+  const firm = process.env.FIRM_MAILING_ADDRESS || '30-10 41st Avenue, Suite 218, Long Island City, NY 11101';
   const base = {
     requestorName: a?.signer_name || info?.contact_name || '',
     phone: info?.phone || null,
