@@ -172,8 +172,31 @@ function AuthorizeStep({ view, code, zip, onDone }: { view: View; code: string; 
   const [err, setErr] = useState(''); const [busy, setBusy] = useState(false);
   const text = agreementText({ respondent: view.respondent, amount: view.amount, feePct: view.feePct, code: view.code });
 
+  const [emailErr, setEmailErr] = useState(''); const [emailFix, setEmailFix] = useState(''); const [emailGood, setEmailGood] = useState(false);
+
+  // Checks the address when the owner leaves the field: format, common typos, and whether the domain takes mail.
+  async function checkEmail() {
+    const v = f.signerEmail.trim().toLowerCase();
+    if (!v) return;
+    if (!/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/.test(v)) return setEmailErr('Enter a full email address, like name@company.com.');
+    const [user, domain] = v.split('@');
+    const TYPOS: Record<string, string> = {
+      'gmial.com': 'gmail.com', 'gmai.com': 'gmail.com', 'gmal.com': 'gmail.com', 'gmail.con': 'gmail.com', 'gmail.co': 'gmail.com', 'gnail.com': 'gmail.com', 'gmaill.com': 'gmail.com',
+      'yaho.com': 'yahoo.com', 'yahooo.com': 'yahoo.com', 'yahoo.con': 'yahoo.com', 'hotmial.com': 'hotmail.com', 'hotmai.com': 'hotmail.com', 'hotmail.con': 'hotmail.com',
+      'outlok.com': 'outlook.com', 'outlook.con': 'outlook.com', 'aol.con': 'aol.com', 'icloud.con': 'icloud.com', 'iclould.com': 'icloud.com',
+    };
+    const fixed = TYPOS[domain] || (/\.(con|cmo|vom|comm)$/.test(domain) ? domain.replace(/\.(con|cmo|vom|comm)$/, '.com') : '');
+    if (fixed) return setEmailFix(`${user}@${fixed}`);
+    try {
+      const r = await fetch(`/api/email-check?email=${encodeURIComponent(v)}`);
+      const j = await r.json();
+      if (j.ok === false) setEmailErr('That email address doesn’t look right. Check for a typo after the @.'); else setEmailGood(true);
+    } catch { /* never block on a network hiccup */ }
+  }
+
   async function submit(e: React.FormEvent) {
     e.preventDefault();
+    if (emailErr) return setErr('Please fix your email address first.');
     if (!sig) return setErr('Please draw your signature.');
     setBusy(true); setErr('');
     const r = await post(`/api/claim/${code}/sign`, { ...f, signaturePng: sig, zip });
@@ -190,7 +213,11 @@ function AuthorizeStep({ view, code, zip, onDone }: { view: View; code: string; 
         <label className={label}>Your full name<input required className={input} value={f.signerName} onChange={(e) => setF({ ...f, signerName: e.target.value })} /></label>
         <label className={label}>Title (e.g. President, Member, Officer)<input className={input} value={f.signerTitle} onChange={(e) => setF({ ...f, signerTitle: e.target.value })} /></label>
         <label className={`${label} sm:col-span-2`}>Email (we send your signed copy here)
-          <input required type="email" autoComplete="email" className={input} value={f.signerEmail} onChange={(e) => setF({ ...f, signerEmail: e.target.value })} />
+          <input required type="email" inputMode="email" autoComplete="email" autoCapitalize="none" spellCheck={false} className={`${input} ${emailErr ? 'border-red-600' : ''}`} value={f.signerEmail}
+            onChange={(e) => { setF({ ...f, signerEmail: e.target.value }); setEmailErr(''); setEmailFix(''); setEmailGood(false); }} onBlur={checkEmail} aria-invalid={!!emailErr} />
+          {emailFix && <button type="button" onClick={() => { setF({ ...f, signerEmail: emailFix }); setEmailFix(''); setEmailErr(''); }} className="mt-1 block text-left text-[13px] font-normal text-[#a8703f] underline">Did you mean {emailFix}?</button>}
+          {emailErr && <span className="mt-1 block text-[13px] font-normal text-red-700">{emailErr}</span>}
+          {emailGood && !emailErr && !emailFix && <span className="mt-1 block text-[13px] font-normal text-green-800">✓ Looks good</span>}
         </label>
         <div className="sm:col-span-2"><div className={label}>Signature</div><div className="mt-1"><SignaturePad onChange={setSig} /></div></div>
       </div>

@@ -6,6 +6,7 @@ import { agreementPdf } from '@/lib/agreementPdf';
 import { sendMail } from '@/lib/mail';
 import { alertStaff } from '@/lib/alert';
 import { confirmToken } from '@/lib/confirm';
+import { emailLooksDeliverable } from '@/lib/emailCheck';
 
 export async function POST(req: NextRequest, { params }: { params: Promise<{ code: string }> }) {
   const { code } = await params;
@@ -21,6 +22,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ cod
   if (!png.startsWith('data:image/png;base64,') || png.length > 300_000) return NextResponse.json({ error: 'Please draw your signature.' }, { status: 400 });
 
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return NextResponse.json({ error: 'Enter a valid email.' }, { status: 400 });
+  if (!(await emailLooksDeliverable(email))) return NextResponse.json({ error: 'That email address doesn’t look right. Check for a typo after the @.' }, { status: 400 });
 
   const text = agreementText({ respondent: claim.respondent_name, amount: Number(claim.amount || 0), feePct: Number(claim.fee_pct), code: claim.claim_code });
   const hash = await sha256(text);
