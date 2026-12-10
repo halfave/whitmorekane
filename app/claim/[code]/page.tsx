@@ -93,7 +93,8 @@ export default function ClaimPage({ params }: { params: Promise<{ code: string }
           </form>
         )}
         {!view && !needZip && <div className={card}>Loading your claim…</div>}
-        {view && <Summary view={view} />}
+        {/* Step 2 is a focused one-question flow, so the claim summary card steps aside for it. */}
+        {view && step !== 2 && <Summary view={view} />}
         {step === 1 && <AuthorizeStep view={view!} code={code} zip={zip} onDone={setView} />}
         {step === 2 && <DetailsStep view={view!} code={code} zip={zip} onDone={setView} onView={setView} />}
         {step === 3 && <RefundRequestStep code={code} zip={zip} agency={view!.agency} count={view!.details?.summons.length || 1} onDone={setView} />}
