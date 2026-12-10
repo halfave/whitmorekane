@@ -13,7 +13,7 @@ type View = {
   code: string; respondent: string; amount: number; agency: string; feePct: number; status: string;
   signed: boolean; hasInfo: boolean; hasForwardAddress: boolean; docs: string[]; records?: ProofRecord[];
   check?: { amount: number | null; number: string | null; receivedOn: string | null; mailedOn: string | null; hasImage: boolean } | null;
-  fee?: { total: number; paid: boolean; due: number; payUrl: string | null } | null;
+  fee?: { total: number; paid: boolean; due: number; payUrl: string | null; ach?: boolean } | null;
   refundRequestSigned: boolean; filedAt: string | null; respondentAddress?: string | null;
   details: { summons: string[]; property: string | null; penalty: number | null; paid: number | null } | null;
 };
@@ -408,6 +408,19 @@ function CheckArrived({ view, code, zip, onDone }: { view: View; code: string; z
   const img = `/api/claim/${code}/check?zip=${encodeURIComponent(zip)}`;
   const num = 'grid h-7 w-7 shrink-0 place-items-center rounded-full text-[13px] font-semibold';
   const addressDone = view.hasForwardAddress, feeDone = !!fee?.paid;
+  const [achBusy, setAchBusy] = useState(false); const [achErr, setAchErr] = useState('');
+
+  // Opens the secure invoice page with the bank details for the transfer (created the first time it is asked for).
+  async function payAch() {
+    if (fee?.payUrl) { window.open(fee.payUrl, '_blank', 'noopener'); return; }
+    setAchBusy(true); setAchErr('');
+    try {
+      const r = await post(`/api/claim/${code}/pay`, { zip });
+      const j = await r.json();
+      if (r.ok && j.url) window.location.href = j.url; else setAchErr(j.error || 'ACH payment isn’t available right now.');
+    } catch { setAchErr('We could not reach the server. Try again.'); }
+    setAchBusy(false);
+  }
   return (
     <div className="border-2 border-[#a8703f] bg-white p-6 sm:p-8">
       <h2 className="text-[22px] font-medium text-[#13302a]">Good news: your check has arrived</h2>
@@ -442,22 +455,27 @@ function CheckArrived({ view, code, zip, onDone }: { view: View; code: string; z
               <p className="mt-1 text-[14px] text-green-900">Payment received. Thank you.</p>
             ) : (
               <>
-                <p className="mt-1 text-[14px] text-[#4a5550]">{fee?.payUrl ? 'Choose either way to pay.' : 'Pay by check. To pay by bank transfer instead, email claims@whitmorekane.com and we’ll send a secure link.'}</p>
-                <div className="mt-3 text-[13px] font-bold uppercase tracking-[0.12em] text-[#a8703f]">{fee?.payUrl ? 'Option 1 · Mail a check' : 'Mail a check'}</div>
-                <dl className="mt-2 grid gap-2 border border-[#e6e0d5] bg-[#faf8f4] p-4 text-[14px] text-[#2b3631]">
-                  <div><dt className="text-[11px] font-bold uppercase tracking-[0.15em] text-[#6b756f]">Amount</dt><dd className="text-[18px] font-semibold text-[#13302a]">{fee ? usd(fee.due) : `${view.feePct}% of the check`}</dd></div>
-                  <div><dt className="text-[11px] font-bold uppercase tracking-[0.15em] text-[#6b756f]">Pay to the order of</dt><dd className="font-semibold">Whitmore Kane LLC</dd></div>
-                  <div><dt className="text-[11px] font-bold uppercase tracking-[0.15em] text-[#6b756f]">Memo line</dt><dd className="font-semibold">Claim {view.code}</dd></div>
-                  <div><dt className="text-[11px] font-bold uppercase tracking-[0.15em] text-[#6b756f]">Mail to</dt><dd>Whitmore Kane LLC<br />30-10 41st Avenue, Suite 218<br />Long Island City, NY 11101</dd></div>
-                </dl>
-                <p className="mt-2 text-[13px] text-[#6b756f]">We’ll email you when your payment arrives and again when your check is on its way.</p>
-                {fee?.payUrl && (
-                  <>
-                    <div className="mt-5 text-[13px] font-bold uppercase tracking-[0.12em] text-[#a8703f]">Option 2 · Bank transfer</div>
-                    <p className="mt-1 text-[14px] text-[#4a5550]">Pay online by secure bank transfer (ACH). There is no card fee.</p>
-                    <a href={fee.payUrl} target="_blank" rel="noreferrer" className={`mt-3 inline-flex items-center justify-center max-sm:w-full ${btn}`}>Pay {usd(fee.due)} by bank transfer</a>
-                  </>
-                )}
+                <p className="mt-1 text-[14px] text-[#4a5550]">{fee?.ach ? `Choose how to pay ${usd(fee.due)}.` : 'Pay by check. To pay by ACH instead, email claims@whitmorekane.com and we’ll send a secure link.'}</p>
+                <div className={`mt-3 grid gap-4 ${fee?.ach ? 'lg:grid-cols-2' : ''}`}>
+                  <div className="border border-[#e6e0d5] bg-[#faf8f4] p-4">
+                    <div className="text-[16px] font-semibold text-[#13302a]">Pay by check</div>
+                    <dl className="mt-3 grid gap-2 text-[14px] text-[#2b3631]">
+                      <div><dt className="text-[11px] font-bold uppercase tracking-[0.15em] text-[#6b756f]">Amount</dt><dd className="text-[18px] font-semibold text-[#13302a]">{fee ? usd(fee.due) : `${view.feePct}% of the check`}</dd></div>
+                      <div><dt className="text-[11px] font-bold uppercase tracking-[0.15em] text-[#6b756f]">Pay to the order of</dt><dd className="font-semibold">Whitmore Kane LLC</dd></div>
+                      <div><dt className="text-[11px] font-bold uppercase tracking-[0.15em] text-[#6b756f]">Memo line</dt><dd className="font-semibold">Claim {view.code}</dd></div>
+                      <div><dt className="text-[11px] font-bold uppercase tracking-[0.15em] text-[#6b756f]">Mail to</dt><dd>Whitmore Kane LLC<br />30-10 41st Avenue, Suite 218<br />Long Island City, NY 11101</dd></div>
+                    </dl>
+                  </div>
+                  {fee?.ach && (
+                    <div className="border border-[#e6e0d5] bg-[#faf8f4] p-4">
+                      <div className="text-[16px] font-semibold text-[#13302a]">Pay by ACH</div>
+                      <p className="mt-3 text-[14px] text-[#4a5550]">Send a bank transfer from your own bank. We give you the account details and an invoice on a secure page. Fastest option, and there is no card fee.</p>
+                      <button type="button" onClick={payAch} disabled={achBusy} className={`mt-4 inline-flex items-center justify-center max-sm:w-full ${btn}`}>{achBusy ? 'Opening…' : `Pay ${usd(fee.due)} by ACH`}</button>
+                      {achErr && <p className="mt-3 text-[14px] text-red-700">{achErr}</p>}
+                    </div>
+                  )}
+                </div>
+                <p className="mt-3 text-[13px] text-[#6b756f]">We’ll email you when your payment arrives and again when your check is on its way.</p>
               </>
             )}
           </div>

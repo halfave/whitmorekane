@@ -55,7 +55,7 @@ export async function publicView(c: any) {
         mailedOn: c.check_forwarded_on || null,
         hasImage: (d || []).some((x: any) => x.kind === 'refund_check'),
       };
-      fee = { total, paid: total > 0 && settled >= total - 0.005, due: Math.max(0, Math.round((total - settled) * 100) / 100), payUrl: c.fee_payment_url || null };
+      fee = { total, paid: total > 0 && settled >= total - 0.005, due: Math.max(0, Math.round((total - settled) * 100) / 100), payUrl: c.fee_payment_url || null, ach: !!c.fee_payment_url || !!process.env.STRIPE_SECRET_KEY };
     }
     hasInfo = !!info;
     hasForwardAddress = !!info?.mailing_address;

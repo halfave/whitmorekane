@@ -14,7 +14,7 @@ export function ownerStatusTemplates(c: any): Record<string, { subject: string; 
       },
       paid: {
         subject: `Your check has arrived – claim ${c.claim_code}`, heading: 'Your check has arrived',
-        body: `Good news. We received and verified the agency's check${c.check_amount ? ` for ${usd(c.check_amount)}` : ''}, made out to ${c.respondent_name}.\n\nOpen your claim to see the check, confirm where to mail it and pay our ${Number(c.fee_pct)}% fee by check or bank transfer. We mail your check uncashed by tracked mail the business day your payment clears.\n\nYou will need your claim code (${c.claim_code}) and ZIP code.`,
+        body: `Good news. We received and verified the agency's check${c.check_amount ? ` for ${usd(c.check_amount)}` : ''}, made out to ${c.respondent_name}.\n\nOpen your claim to see the check, confirm where to mail it and pay our ${Number(c.fee_pct)}% fee by check or ACH. We mail your check uncashed by tracked mail the business day your payment clears.\n\nYou will need your claim code (${c.claim_code}) and ZIP code.`,
         cta: 'See your check',
       },
       closed: {

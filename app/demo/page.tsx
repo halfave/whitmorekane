@@ -43,7 +43,7 @@ function view() {
     docs: Object.keys(s.proofs).length ? ['proof_of_payment'] : [],
     records: s.signed ? RECS.map((r) => ({ ...r, proof: s.proofs[r.summons] || null, cantFind: !!s.cant[r.summons] })) : [],
     check: arrived ? { amount: AMOUNT, number: '0303290000', receivedOn: today(), mailedOn: s.mailed ? today() : null, hasImage: true } : null,
-    fee: arrived ? { total: FEE, paid: s.feePaid, due: s.feePaid ? 0 : FEE, payUrl: '/demo/pay' } : null,
+    fee: arrived ? { total: FEE, paid: s.feePaid, due: s.feePaid ? 0 : FEE, payUrl: '/demo/pay', ach: true } : null,
     refundRequestSigned: s.rr, filedAt: s.filedAt,
     respondentAddress: s.signed ? '123 Sample Street, New York, NY 10001' : null,
     details: s.signed ? { summons: RECS.map((r) => r.summons), property: null, penalty: null, paid: null } : null,
