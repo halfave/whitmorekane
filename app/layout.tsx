@@ -44,7 +44,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <div className="mx-auto grid max-w-[1170px] gap-8 px-[15px] py-10 text-[13px] sm:grid-cols-[1.2fr_1fr_1fr]">
             <div>
               <Logo dark={false} />
-              <p className="mt-2 max-w-xs text-[#4a5550]">Recovering money New York City agencies hold for you. You don’t pay unless we recover your funds.</p>
+              <p className="mt-2 max-w-xs text-[#4a5550]">Claim what is yours.</p>
             </div>
             <div className="grid content-start gap-1.5">
               {NAV.map(([l, h]) => <Link key={h} href={h} className="text-[#4a5550] hover:text-[#13302a]">{l}</Link>)}

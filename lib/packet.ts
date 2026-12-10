@@ -5,7 +5,7 @@ import { buildPpu1 } from '@/lib/ppu1';
 // Builds OATH's PPU1 refund request from everything we know about the claim.
 // Works before the owner signs (draft); signature and date are stamped only once they sign the refund request.
 // Reason is always overpayment.
-export async function ppu1ForClaim(claimId: string) {
+export async function ppu1Fields(claimId: string) {
   const [{ data: c }, { data: info }, { data: auths }] = await Promise.all([
     admin.from('claims').select('*').eq('id', claimId).single(),
     admin.from('claimant_info').select('*').eq('claim_id', claimId).maybeSingle(),
@@ -24,10 +24,17 @@ export async function ppu1ForClaim(claimId: string) {
     mailingAddress: firm ? `c/o Whitmore Kane, ${firm}` : info?.mailing_address || '',
     respondent: c.respondent_name,
     reason: 'overpayment',
-    signaturePng: signed ? a?.signature_png : null,
+    // The signature drawn on the refund request itself (older claims fall back to the agreement signature).
+    signaturePng: signed ? c.refund_request_signature_png || a?.signature_png : null,
     signedAt: signed ? new Date(c.refund_request_signed_at) : null,
   };
   // The agency form has room for one summons, so a bundled claim gets one form per summons in a single PDF.
   const summons: string[] = (c.summons_numbers?.length ? c.summons_numbers : [c.violation_number]).filter(Boolean);
-  return buildPpu1({ ...base, summons: summons[0] || '' }, summons);
+  return { ...base, summons };
+}
+
+export async function ppu1ForClaim(claimId: string) {
+  const f = await ppu1Fields(claimId);
+  if (!f) return null;
+  return buildPpu1({ ...f, summons: f.summons[0] || '' }, f.summons);
 }

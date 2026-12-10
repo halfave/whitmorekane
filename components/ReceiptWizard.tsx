@@ -205,7 +205,8 @@ export default function ReceiptWizard({ view, code, zip, helper = false, onView,
             </>}
             {hunt === 2 && <>
               <h2 className={`${q} mt-2`}>Check your bank or card statements.</h2>
-              <p className={sub}>Look for a charge of <b>{rec.paid != null ? usd(rec.paid) : 'the payment'}</b>{rec.year ? <> in <b>{rec.year}</b></> : null} named “NYC CityPay”, “NYC DOF” or “NYC ECB”. A screenshot of that statement page works. Black out anything else on it.</p>
+              <p className={sub}>Look for a charge of <b>{rec.paid != null ? usd(rec.paid) : 'the payment'}</b>{rec.year ? <> in <b>{rec.year}</b></> : null} named “NYC CityPay”, “NYC DOF” or “NYC ECB”, and upload a screenshot of that page.</p>
+              <p className="mt-3 border-l-4 border-[#8a4b12] bg-[#fbf3ea] px-4 py-3 text-[15px] font-medium text-[#5c3209]">Before you upload, black out your account number and every other transaction. Leave only that one charge showing.</p>
             </>}
             {hunt === 3 && <>
               <h2 className={`${q} mt-2`}>Who else might have paid it?</h2>
@@ -227,6 +228,7 @@ export default function ReceiptWizard({ view, code, zip, helper = false, onView,
                 : <button type="button" disabled={busy} onClick={() => act(rec.summons, { cantFind: true })} className={primary}>Skip this one for now</button>}
               <button type="button" onClick={() => setHunt(hunt - 1)} className="py-2 text-[13px] text-[#6b756f] underline">Back</button>
             </div>
+            {hunt === 2 && <p className="mt-6 text-[11px] leading-relaxed text-[#8a938d]">We use a bank statement only to submit this claim. We don’t share it, and we delete it when your case is closed.</p>}
             {hunt === 3 && <p className="mt-4 text-[13px] font-medium text-[#8a4b12]">The agency will not refund this payment without a receipt. If you skip it, {rec.credit != null ? `the ${usd(rec.credit)}` : 'this refund'} waits until it’s added.</p>}
           </>
         )}

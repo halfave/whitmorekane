@@ -69,6 +69,7 @@ function handle(path: string, method: string, b: any): [number, any] {
     if (!b.payUnknown && !Object.keys(s.proofs).length && !Object.values(s.cant).some(Boolean)) return [400, { error: 'Upload proof for at least one record, or tick “I can’t find it.”' }];
     s.hasInfo = true; return [200, view()];
   }
+  if (path === 'refund-request' && method === 'GET') return [200, { requestorName: 'Jordan Sample', phone: '(212) 555-0100', email: 'jordan@example.com', mailingAddress: 'c/o Whitmore Kane, 30-10 41st Avenue, Suite 218, Long Island City, NY 11101', respondent: 'SAMPLE OWNER LLC', summons: RECS.map((r) => r.summons), reason: 'Overpayment', agency: 'OATH Hearings Division' }];
   if (path === 'refund-request') {
     if (!b.certify) return [400, { error: 'Please confirm the certification.' }];
     s.rr = true; s.status = 'info_submitted'; return [200, view()];

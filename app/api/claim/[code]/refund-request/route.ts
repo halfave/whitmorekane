@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createHash } from 'crypto';
 import { admin, loadClaim, isSigned, publicView, BUCKET } from '@/lib/server';
-import { ppu1ForClaim } from '@/lib/packet';
+import { ppu1ForClaim, ppu1Fields } from '@/lib/packet';
 import { buildPpu1 } from '@/lib/ppu1';
 import { alertStaff } from '@/lib/alert';
 
@@ -24,6 +24,12 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ code
   }
   const claim = await loadClaim(code, req.nextUrl.searchParams.get('zip'));
   if (!claim || !isSigned(claim.status)) return NextResponse.json({ error: 'Not available.' }, { status: 403 });
+  // ?fields=1: what the form says, so the portal can show it as a page instead of a PDF viewer.
+  if (req.nextUrl.searchParams.get('fields')) {
+    const f = await ppu1Fields(claim.id);
+    if (!f) return NextResponse.json({ error: 'Not available.' }, { status: 400 });
+    return NextResponse.json({ requestorName: f.requestorName, phone: f.phone, email: f.email, mailingAddress: f.mailingAddress, respondent: f.respondent, summons: f.summons, reason: 'Overpayment', agency: claim.agency_name || 'OATH Hearings Division' });
+  }
   const name = `Refund-request-${claim.claim_code}.pdf`;
   if (claim.refund_request_pdf_path) {
     const { data } = await admin.storage.from(BUCKET).download(claim.refund_request_pdf_path);
@@ -41,6 +47,8 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ cod
   const claim = await loadClaim(code, b.zip);
   if (!claim || !isSigned(claim.status)) return NextResponse.json({ error: 'Sign the authorization first.' }, { status: 403 });
   if (!b.certify) return NextResponse.json({ error: 'Please confirm the certification.' }, { status: 400 });
+  const sig = String(b.signaturePng || '');
+  if (!claim.refund_request_signed_at && (!sig.startsWith('data:image/png;base64,') || sig.length > 300_000)) return NextResponse.json({ error: 'Please sign in the box.' }, { status: 400 });
   const { count } = await admin.from('claimant_info').select('claim_id', { count: 'exact', head: true }).eq('claim_id', claim.id);
   if (!count) return NextResponse.json({ error: 'Complete your information first.' }, { status: 400 });
 
@@ -48,6 +56,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ cod
     const { data: a } = await admin.from('authorizations').select('signer_name,signer_email').eq('claim_id', claim.id).order('signed_at', { ascending: false }).limit(1);
     const patch: any = {
       refund_request_signed_at: new Date().toISOString(),
+      refund_request_signature_png: sig,
       refund_request_signer: a?.[0]?.signer_name || null,
       refund_request_ip: req.headers.get('x-forwarded-for')?.split(',')[0] || null,
       refund_request_ua: req.headers.get('user-agent'),

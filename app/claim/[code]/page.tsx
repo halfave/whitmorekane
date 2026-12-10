@@ -109,7 +109,8 @@ export default function ClaimPage({ params }: { params: Promise<{ code: string }
         {!view && !needZip && !err && <div className={card}>Loading your claim…</div>}
         {!view && !needZip && err && <div className={card}><p className="text-[14px] text-red-700">{err}</p></div>}
         {/* Step 2 is a focused one-question flow, so the claim summary card steps aside for it. */}
-        {view && step !== 2 && !helper && <Summary view={view} />}
+        {/* The claim summary is for deciding whether to sign; after that it steps aside. */}
+        {view && step === 1 && !helper && <Summary view={view} />}
         {step === 1 && <AuthorizeStep view={view!} code={code} zip={zip} onDone={setView} />}
         {step === 2 && <DetailsStep view={view!} code={code} zip={zip} helper={helper} onDone={setView} onView={setView} />}
         {helper && step >= 3 && (
@@ -269,36 +270,79 @@ function DetailsStep({ view, code, zip, helper, onDone, onView }: { view: View; 
 }
 
 function RefundRequestStep({ code, zip, agency, count, onDone }: { code: string; zip: string; agency: string; count: number; onDone: (v: View) => void }) {
+  type F = { requestorName: string; phone: string | null; email: string; mailingAddress: string; respondent: string; summons: string[]; reason: string; agency: string };
+  const [f, setF] = useState<F | null>(null);
+  const [sig, setSig] = useState('');
   const [certify, setCertify] = useState(false);
   const [err, setErr] = useState(''); const [busy, setBusy] = useState(false);
-  const pdf = `/api/claim/${code}/refund-request?zip=${encodeURIComponent(zip)}`;
+  const today = new Date().toLocaleDateString('en-US', { month: '2-digit', day: '2-digit', year: 'numeric', timeZone: 'America/New_York' });
+
+  useEffect(() => {
+    fetch(`/api/claim/${code}/refund-request?fields=1&zip=${encodeURIComponent(zip)}`).then(async (r) => {
+      const j = await r.json(); r.ok ? setF(j) : setErr(j.error || 'Could not load the form.');
+    }).catch(() => setErr('We could not reach the server. Try again.'));
+  }, [code, zip]);
 
   async function sign() {
+    if (!sig) return setErr('Please sign in the box.');
     setBusy(true); setErr('');
-    const r = await post(`/api/claim/${code}/refund-request`, { certify, zip });
+    const r = await post(`/api/claim/${code}/refund-request`, { certify, signaturePng: sig, zip });
     const j = await r.json(); setBusy(false);
     r.ok ? onDone(j) : setErr(j.error);
   }
 
+  const row = (k: string, v: React.ReactNode) => (
+    <div className="grid gap-0.5 border-b border-[#e6e0d5] py-2.5 sm:grid-cols-[210px_1fr] sm:gap-4">
+      <dt className="text-[12px] font-medium uppercase tracking-[0.06em] text-[#6b756f]">{k}</dt>
+      <dd className="break-words text-[15px] font-medium text-[#13302a]">{v || '—'}</dd>
+    </div>
+  );
+
   return (
     <div className={card}>
       <h2 className="text-[22px] font-medium uppercase text-[#13302a]">Step 3 · Sign the refund request</h2>
-      <p className="mt-2 text-[14px] text-[#4a5550]">
-        We’ve filled in {agency}’s official refund request from your details.{count > 1 ? ` It has one page for each of your ${count} payments.` : ''} Check it, then sign{count > 1 ? ' once for all of them' : ''}. We’ll file it with your documents.
-      </p>
-      {/* Phones don't show PDFs inside a page, so they get a button; larger screens get the preview. */}
-      <a href={pdf} target="_blank" rel="noreferrer" className="mt-5 flex items-center justify-center rounded-full border border-[#13302a] px-6 py-3 text-[14px] font-semibold text-[#13302a] sm:hidden">Open the refund request</a>
-      <div className="mt-5 hidden border border-[#e6e0d5] sm:block">
-        <iframe src={pdf} title="Refund request" className="h-[520px] w-full" />
-      </div>
-      <a href={pdf} target="_blank" rel="noreferrer" className="mt-2 hidden text-[13px] underline sm:inline-block">Open in a new tab</a>
-      <label className="mt-5 flex items-start gap-2 text-[14px]">
-        <input type="checkbox" checked={certify} onChange={(e) => setCertify(e.target.checked)} className="mt-1 accent-[#13302a]" />
-        <span>I certify under penalty of perjury that I am authorized to submit this request and that, to the best of my knowledge,
-        the information on it and in the attachments is true. Apply my signature to {count > 1 ? 'each page of this form' : 'this form'}.</span>
-      </label>
-      {err && <p className="mt-3 text-[14px] text-red-700">{err}</p>}
-      <button onClick={sign} disabled={busy || !certify} className={`mt-6 ${btn}`}>{busy ? 'Signing…' : 'Sign refund request'}</button>
+      <p className="mt-2 text-[14px] text-[#4a5550]">This is {agency}’s official refund request, filled in for you. Check the details, then sign at the bottom.</p>
+
+      {!f && !err && <p className="mt-6 text-[14px] text-[#6b756f]">Loading your form…</p>}
+      {f && (
+        <div className="mt-6 border border-[#d6cec0]">
+          <div className="border-b border-[#d6cec0] bg-[#13302a] px-5 py-3 text-white">
+            <div className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#e0b98f]">{f.agency}</div>
+            <div className="mt-0.5 text-[17px] font-semibold">Form to request a refund</div>
+          </div>
+          <dl className="px-5 pb-2 pt-1">
+            {row('Requested by', f.requestorName)}
+            {row('Phone', f.phone)}
+            {row('Email', f.email)}
+            {row('Mail the refund check to', f.mailingAddress)}
+            {row('Respondent', f.respondent)}
+            {row(f.summons.length > 1 ? `Violations (${f.summons.length})` : 'Violation', <span className="font-mono text-[14px]">{f.summons.join(', ')}</span>)}
+            {row('Reason for refund', <>☒ {f.reason}</>)}
+          </dl>
+
+          <div className="border-t-2 border-[#13302a] bg-[#fbf9f5] px-5 py-5">
+            <div className="text-[12px] font-bold uppercase tracking-[0.15em] text-[#13302a]">Signature and certification</div>
+            <label className="mt-3 flex items-start gap-2 text-[14px] text-[#2b3631]">
+              <input type="checkbox" checked={certify} onChange={(e) => setCertify(e.target.checked)} className="mt-1 h-4 w-4 shrink-0 accent-[#13302a]" />
+              <span>I, <b>{f.requestorName}</b>, certify under penalty of perjury that I am authorized to submit this request and that, to the best of my knowledge, the information on it and in the attachments is true.</span>
+            </label>
+            <div className="mt-5 grid gap-5 sm:grid-cols-[1fr_170px] sm:items-end">
+              <div>
+                <div className="mb-1 flex items-center gap-2 text-[13px] font-semibold text-[#a8703f]"><span aria-hidden>✍</span> Sign here</div>
+                <SignaturePad onChange={setSig} />
+              </div>
+              <div>
+                <div className="text-[12px] font-medium uppercase tracking-[0.06em] text-[#6b756f]">Date</div>
+                <div className="mt-1 border-b border-[#13302a] pb-1 font-mono text-[18px] text-[#13302a]">{today}</div>
+              </div>
+            </div>
+            {count > 1 && <p className="mt-3 text-[12px] text-[#6b756f]">The agency needs one form per violation, so your signature and date go on all {count}.</p>}
+          </div>
+        </div>
+      )}
+
+      {err && <p className="mt-4 text-[14px] text-red-700">{err}</p>}
+      <button onClick={sign} disabled={busy || !certify || !sig || !f} className={`mt-6 max-sm:w-full ${btn}`}>{busy ? 'Signing…' : 'Sign refund request'}</button>
     </div>
   );
 }
@@ -314,9 +358,12 @@ function Track({ view, code, zip, onDone }: { view: View; code: string; zip: str
     { t: 'Refund request signed', done: true },
     { t: `Filed with ${view.agency}`, done: filed, d: filed ? (view.filedAt ? new Date(view.filedAt).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'America/New_York' }) : '') : 'We file within 2 business days.' },
     { t: 'Agency review', done: paid, d: paid ? '' : 'Checks are typically issued 3 to 4 weeks after a claim is accepted. We handle any questions that come up.' },
-    { t: 'Check received and verified', done: paid, d: paid ? day(view.check?.receivedOn) : 'The agency mails the check to us. You’ll see an image of it here.' },
-    { t: 'Fee paid', done: paid && feePaid, d: paid && feePaid ? '' : `Our ${view.feePct}% fee is paid by check or bank transfer once your check has arrived.` },
-    { t: 'Check mailed to you', done: mailed, d: mailed ? day(view.check?.mailedOn) : 'Sent uncashed by tracked mail the business day your payment clears.' },
+    { t: 'Check received', done: paid, d: paid ? day(view.check?.receivedOn) : 'We’ll email you as soon as it arrives.' },
+    // The fee and mailing steps appear only once the check is in; the check-arrived screen explains them.
+    ...(paid ? [
+      { t: 'Fee paid', done: feePaid, d: '' },
+      { t: 'Check mailed to you', done: mailed, d: mailed ? day(view.check?.mailedOn) : '' },
+    ] : []),
   ];
   return (
     <>
@@ -333,8 +380,7 @@ function Track({ view, code, zip, onDone }: { view: View; code: string; zip: str
         <ul className="mt-4 grid gap-2 text-[15px] text-[#2b3631] [&>li]:ml-5 [&>li]:list-[square] [&>li]:marker:text-[#a8703f]">
           <li>We file your refund request with {view.agency} within <b>2 business days</b>.</li>
           <li>The agency reviews it. Checks are typically issued <b>3 to 4 weeks</b> after a claim is accepted. If the agency asks for anything, we handle it and email you only if we need you.</li>
-          <li>The agency mails the check to us as your agent. We never cash it, and you’ll see an image of it here.</li>
-          <li>You pay our {view.feePct}% fee by check or bank transfer, and we send your check uncashed by tracked mail the <b>business day your payment clears</b>.</li>
+          <li>We email you as soon as your check arrives.</li>
         </ul>
       </div>
     )}
