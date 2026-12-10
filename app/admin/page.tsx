@@ -61,7 +61,10 @@ export default async function AdminHome({ searchParams }: { searchParams: Promis
     <div className="grid gap-6">
       <div className="flex items-center justify-between">
         <h1 className="text-2xl font-medium uppercase text-[#13302a]">Claims</h1>
-        <form action={logout}><button className="text-sm underline">Sign out</button></form>
+        <div className="flex items-center gap-5">
+          <Link href="/admin/records" className="text-sm underline">City refund records</Link>
+          <form action={logout}><button className="text-sm underline">Sign out</button></form>
+        </div>
       </div>
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">

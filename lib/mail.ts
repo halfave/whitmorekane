@@ -32,7 +32,7 @@ export function brandedHtml(p: Pick<Mail, 'text' | 'heading' | 'code' | 'cta' | 
 <body style="margin:0;padding:0;background:#f4efe6;">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f4efe6;"><tr><td align="center" style="padding:28px 12px;">
 <table role="presentation" width="600" cellpadding="0" cellspacing="0" style="width:100%;max-width:600px;background:#ffffff;border:1px solid #e6e0d5;">
-<tr><td style="background:#13302a;padding:14px 28px 10px;"><a href="${SITE}"><img src="${SITE}/email-logo.png" width="200" height="74" alt="Whitmore Kane" style="display:block;border:0;"></a></td></tr>
+<tr><td style="background:#13302a;padding:14px 28px 10px;"><a href="${SITE}"><img src="${SITE}/email-logo.png" width="208" height="74" alt="Whitmore Kane" style="display:block;border:0;"></a></td></tr>
 <tr><td style="height:3px;background:#a8703f;font-size:0;line-height:0;">&nbsp;</td></tr>
 <tr><td style="padding:34px 36px 30px;">
 ${p.heading ? `<h1 style="margin:0 0 18px;font:500 22px/1.25 Helvetica,Arial,sans-serif;text-transform:uppercase;letter-spacing:.02em;color:#13302a;">${esc(p.heading)}</h1>` : ''}
