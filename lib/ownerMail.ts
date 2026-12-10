@@ -1,0 +1,40 @@
+import 'server-only';
+import { admin } from '@/lib/server';
+import { sendMail } from '@/lib/mail';
+
+const usd = (n: any) => Number(n || 0).toLocaleString('en-US', { style: 'currency', currency: 'USD' });
+
+// Emails the owner when staff moves their claim to a stage they care about. Best-effort; never throws.
+export async function ownerStatusMail(claimId: string, status: string, prev?: string | null) {
+  try {
+    if (status === prev || !['filed', 'paid', 'closed'].includes(status)) return;
+    const [{ data: c }, { data: a }] = await Promise.all([
+      admin.from('claims').select('*').eq('id', claimId).single(),
+      admin.from('authorizations').select('signer_name,signer_email').eq('claim_id', claimId).order('signed_at', { ascending: false }).limit(1),
+    ]);
+    const to = a?.[0]?.signer_email;
+    if (!c || !to || !c.claim_code) return;
+    const hi = `Hi ${a?.[0]?.signer_name || ''},`.replace(' ,', ',');
+    const url = `https://whitmorekane.com/claim/${c.claim_code}`;
+    const sign = 'Whitmore Kane\nclaims@whitmorekane.com';
+    const M: Record<string, { subject: string; heading: string; body: string; cta: string }> = {
+      filed: {
+        subject: `We filed your refund request – claim ${c.claim_code}`, heading: 'Your refund request is filed',
+        body: `We filed your refund request for ${c.respondent_name} with the agency today.\n\nChecks are typically issued 3 to 4 weeks after a claim is accepted. We handle any questions the agency has and will email you as soon as your check arrives.`,
+        cta: 'Check your claim status',
+      },
+      paid: {
+        subject: `Your check has arrived – claim ${c.claim_code}`, heading: 'Your check has arrived',
+        body: `Good news. We received and verified the agency's check${c.check_amount ? ` for ${usd(c.check_amount)}` : ''}, made out to ${c.respondent_name}.\n\nOpen your claim to see the check, confirm where to mail it and pay our ${Number(c.fee_pct)}% fee by bank transfer. We mail your check uncashed by tracked mail the same business day your payment is confirmed.\n\nYou will need your claim code (${c.claim_code}) and ZIP code.`,
+        cta: 'See your check',
+      },
+      closed: {
+        subject: `Your check is in the mail – claim ${c.claim_code}`, heading: 'Your check is on its way',
+        body: `We mailed your check today, uncashed, by tracked mail. Thank you for working with us.\n\nIf it has not arrived within 7 business days, reply to this email with your claim code.`,
+        cta: 'View your claim',
+      },
+    };
+    const m = M[status];
+    await sendMail({ to, subject: m.subject, heading: m.heading, cta: { label: m.cta, url }, text: `${hi}\n\n${m.body}\n\n${sign}` });
+  } catch { /* best-effort */ }
+}

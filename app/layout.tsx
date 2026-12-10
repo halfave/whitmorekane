@@ -37,6 +37,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <div className="h-[2px] bg-gradient-to-r from-[#a8703f] via-[#e0b083] to-[#a8703f]" />
         </header>
 
+        <PrivacyBanner />
         <main>{children}</main>
 
         <footer className="border-t border-[#e6e0d5] bg-[#f4efe6]">
@@ -66,7 +67,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             </div>
           </div>
         </footer>
-        <PrivacyBanner />
       </body>
     </html>
   );

@@ -1,6 +1,6 @@
 export const FIRM = 'Whitmore Kane';
 export const FIRM_LEGAL = 'Whitmore Kane LLC';
-export const AGREEMENT_VERSION = '2026-12-09b';
+export const AGREEMENT_VERSION = '2026-12-09c';
 
 export function agreementText(p: { respondent: string; amount: number; feePct: number; code?: string }) {
   const amt = p.amount.toLocaleString('en-US', { style: 'currency', currency: 'USD' });
@@ -18,11 +18,11 @@ Estimated amount: ${amt}
 
 4. Payer. Agencies refund the person or entity that made the original payment. The Owner confirms that it made the payment, or that it will have the payer sign the refund request. If the payer is someone else, this agreement still applies to the refund.
 
-5. Agent to receive the refund. The Owner appoints the Firm as its agent to receive the refund check for this claim and directs the agency to mail it to the Firm's mailing address. The check remains the Owner's property. The Firm will never endorse, deposit or cash it. The Firm will verify the check and mail it, uncashed, to the Owner by tracked mail within 5 business days of receiving it. If the agency mails the check or any notice to the Owner or the payer instead, the Owner will send the Firm a copy within 10 days, and the fee is still owed.
+5. Agent to receive the refund. The Owner appoints the Firm as its agent to receive the refund check for this claim and directs the agency to mail it to the Firm's mailing address. The check remains the Owner's property. The Firm will never endorse, deposit or cash it. The Firm will verify the check and show the Owner an image of it in the claim portal. The Owner authorizes the Firm to hold the check until the fee in section 6 is paid. The Firm will mail the check, uncashed, to the Owner by tracked mail on the same business day the fee payment is confirmed, or the next business day if it is confirmed after 3:00 p.m. Eastern time. If the agency mails the check or any notice to the Owner or the payer instead, the Owner will send the Firm a copy within 10 days, and the fee is still owed.
 
 6. Fee. The fee is ${p.feePct}% of the Recovered Amount. "Recovered Amount" means the full refund or credit the agency approves, including any part the agency applies to other balances, summonses or debts owed by the Owner or the payer instead of paying it out. The fee is owed whether the Recovered Amount is paid by check, applied as an offset, or both. It is based on the actual Recovered Amount, not the estimate above. No fee is owed if nothing is recovered, and there are no upfront fees.
 
-7. When the fee is due. The Firm will invoice the fee once the agency issues a refund or approves a credit or offset, whichever comes first. The invoice is due within 30 days. Unpaid amounts after 30 days accrue interest at 1% per month, and the Owner will pay reasonable costs of collection.
+7. When the fee is due. The fee is due when the agency's refund check reaches the Firm, or when the agency approves a credit or offset, whichever comes first. The Firm will send the Owner an invoice payable by bank transfer (ACH) through the claim portal. The fee is paid before the check is mailed. Unpaid amounts after 30 days accrue interest at 1% per month, and the Owner will pay reasonable costs of collection.
 
 8. Term and no cancellation. This agreement takes effect when the Owner signs it and the Owner cannot cancel it. The Firm has an exclusive period of six (6) months from the signing date to recover the funds. During that period the Owner will not seek the refund itself or through anyone else, and the fee in section 6 applies to any refund, credit or offset the agency approves on the records in this claim, even if the Owner or anyone acting for the Owner deals with the agency directly. If the Firm has filed a refund request within the six months, this agreement continues until the agency decides that request. If the Firm has not filed a refund request within the six months, this agreement ends and no fee is owed.
 

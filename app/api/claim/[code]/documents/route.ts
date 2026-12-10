@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { admin, loadClaim, isSigned, publicView } from '@/lib/server';
+import { alertStaff } from '@/lib/alert';
 
 // Records a file after the browser finished uploading it. With `summons`, the file is filed under that
 // one record. The same file can be recorded for several records (one receipt often covers several).
@@ -16,6 +17,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ cod
   if (typeof b.cantFind === 'boolean') {
     if (!summons) return NextResponse.json({ error: 'Pick a record.' }, { status: 400 });
     await admin.from('refund_records').update({ proof_unavailable: b.cantFind }).eq('claim_id', claim.id).eq('ticket_number', summons);
+    if (b.cantFind) await alertStaff(claim, 'Owner can’t find a receipt', [`Record ${summons}: request the payment record from the agency.`]);
     return NextResponse.json({ ok: true, view: await publicView(claim) });
   }
 
@@ -26,5 +28,12 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ cod
   });
   if (error) return NextResponse.json({ error: 'Could not record upload.' }, { status: 500 });
   if (summons) await admin.from('refund_records').update({ proof_unavailable: false }).eq('claim_id', claim.id).eq('ticket_number', summons);
+  if (b.kind === 'proof_of_payment') {
+    const { data: have } = await admin.from('documents').select('summons_number').eq('claim_id', claim.id).eq('kind', 'proof_of_payment');
+    const covered = new Set((have || []).map((x: any) => x.summons_number).filter(Boolean)).size;
+    await alertStaff(claim, 'Receipt uploaded', [`${summons ? `Record ${summons}` : 'Whole claim'}: ${b.fileName || 'file'}`, all.length > 1 ? `${covered} of ${all.length} records now have a receipt.` : '']);
+  } else {
+    await alertStaff(claim, 'Document uploaded', [`${String(b.kind).replace(/_/g, ' ')}: ${b.fileName || 'file'}`]);
+  }
   return NextResponse.json({ ok: true, view: await publicView(claim) });
 }

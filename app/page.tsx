@@ -92,7 +92,7 @@ export default function Home() {
             record number so you can confirm it yourself.
           </p>
           <p className="mt-3">
-            You don’t pay unless we recover your funds. Our fee is 15%, with nothing upfront.
+            You don’t pay unless we recover your funds. Our fee is 15%, due only once your check has arrived.
           </p>
           <Link href="#faq" className="mt-4 inline-block font-medium text-[#a8703f] underline">More FAQs</Link>
         </div>
@@ -134,12 +134,12 @@ export default function Home() {
 }
 
 const FAQ = [
-  { q: 'Is this a scam?', a: 'No. We never ask for money upfront, a Social Security number or bank login. You pay nothing unless your money comes back, and we never cash your check: it reaches you uncashed. Once you sign, we show you the agency and record number, so you can check the claim with the agency yourself. Whitmore Kane LLC is a New York company.' },
-  { q: 'Where does the money come from?', a: 'A New York City agency is holding money that belongs to you or your company. Once you sign, we show you which agency and the record number.' },
+  { q: 'Is this a scam?', a: 'No. We never ask for a Social Security number or bank login, and you pay nothing unless your money comes back. The agency’s check is made out to you and we never cash it: you see an image of it before you pay our fee, and it reaches you uncashed. Whitmore Kane LLC is a New York company registered with the Department of State.' },
+  { q: 'Where does the money come from?', a: 'A New York City agency is holding money that belongs to you or your company. Once you sign, your portal lists each record and amount.' },
   { q: 'Can I claim it myself?', a: 'Yes, you can contact the agency directly at no cost. People who try often get stuck: tracking down years-old payment records, sorting out who the original payer was, or finding the money applied to another balance. We’ve handled these before and know how to resolve them.' },
-  { q: 'What does it cost?', a: '15% of what’s recovered. You owe it only if money comes back, and we invoice you after you receive your check. Nothing upfront.' },
-  { q: 'Why doesn’t the letter name the agency?', a: 'Finding the money is the work we do. Once you sign, the agency, record number and property appear in your portal right away.' },
-  { q: 'How do I get paid?', a: 'As your agent, we receive the agency’s check. We never cash or deposit it: we verify it and mail it to you uncashed, then invoice our fee after you receive it.' },
+  { q: 'What does it cost?', a: '15% of what’s recovered. You owe it only if money comes back. Once the agency’s check arrives, you see it in your portal, pay our fee by bank transfer, and we mail your check the same business day.' },
+  { q: 'Why doesn’t the letter name the agency?', a: 'Finding the money is the work we do. Once you sign, each record and amount appears in your portal right away.' },
+  { q: 'How do I get paid?', a: 'As your agent, we receive the agency’s check, which is made out to you. We never cash or deposit it. We show you an image of it, you pay our fee by bank transfer, and we mail it to you uncashed by tracked mail the same business day.' },
   { q: 'What will you need from me?', a: 'An electronic signature and a few details about the original payment. We never ask for a Social Security number.' },
   { q: 'How long does it take?', a: 'Your part takes about ten minutes. The agency then takes several weeks to process the refund.' },
   { q: 'Can I cancel?', a: 'Not after you sign. Signing gives us six months to recover your funds, and you still pay nothing unless money comes back. If we haven’t filed your request within six months, the agreement ends and you owe nothing.' },

@@ -26,14 +26,13 @@ export default function PrivacyBanner() {
 
   if (!open) return null;
   return (
-    <div role="dialog" aria-label="Your privacy choices" className="fixed inset-x-0 bottom-0 z-40 border-t-2 border-[#c9935f] bg-white shadow-[0_-6px_24px_rgba(0,0,0,0.12)]">
-      <div className="mx-auto flex max-w-[1170px] flex-col gap-3 px-[15px] py-4 sm:flex-row sm:items-center sm:justify-between">
-        <div className="text-[13px] text-[#4a5550]">
-          <div className="text-[15px] font-semibold text-[#13302a]">Your Privacy Choices</div>
-          We don’t use cookies, advertising or tracking on this site, and we never sell your information. When you sign a document,
+    <div role="dialog" aria-label="Your privacy choices" className="border-b border-[#e6e0d5] bg-[#fbf9f5]">
+      <div className="mx-auto flex max-w-[1170px] flex-col gap-2 px-[15px] py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
+        <div className="text-[12px] leading-relaxed text-[#4a5550]">
+          <b className="text-[#13302a]">Your privacy.</b> No cookies, advertising or tracking, and we never sell your information. When you sign a document,
           we record your IP address and browser to verify your signature. <Link href="/privacy" className="text-[#a8703f] underline">Privacy Policy</Link>
         </div>
-        <button onClick={close} className="h-[40px] shrink-0 rounded-full bg-gradient-to-b from-[#c9935f] to-[#a8703f] px-8 text-[14px] font-medium text-white">
+        <button onClick={close} className="h-[32px] shrink-0 self-start rounded-full border border-[#13302a] px-5 text-[13px] font-medium text-[#13302a] sm:self-auto">
           Got it
         </button>
       </div>

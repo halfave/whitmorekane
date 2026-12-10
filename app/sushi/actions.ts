@@ -2,17 +2,17 @@
 import { revalidatePath } from 'next/cache';
 import { admin } from '@/lib/server';
 import { isAdmin } from '@/lib/admin';
+import { ownerStatusMail } from '@/lib/ownerMail';
 
 
 
 export async function setStatus(id: string, status: string) {
   if (!(await isAdmin()) || !['found','sent','viewed','signed','info_submitted','filed','paid','closed','declined'].includes(status)) return { error: 'Not allowed' };
   const patch: any = { status };
-  if (status === 'filed') {
-    const { data } = await admin.from('claims').select('filed_at').eq('id', id).single();
-    if (!data?.filed_at) patch.filed_at = new Date().toISOString();
-  }
+  const { data } = await admin.from('claims').select('filed_at,status').eq('id', id).single();
+  if (status === 'filed' && !data?.filed_at) patch.filed_at = new Date().toISOString();
   const { error } = await admin.from('claims').update(patch).eq('id', id);
+  if (!error) await ownerStatusMail(id, status, data?.status);
   revalidatePath('/sushi');
   return error ? { error: error.message } : { ok: true };
 }

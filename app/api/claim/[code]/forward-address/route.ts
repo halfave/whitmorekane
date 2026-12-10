@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { admin, loadClaim, publicView } from '@/lib/server';
+import { alertStaff } from '@/lib/alert';
 
 // Asked only once the agency's check has arrived: where to mail it.
 export async function POST(req: NextRequest, { params }: { params: Promise<{ code: string }> }) {
@@ -13,5 +14,6 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ cod
     .update({ mailing_address: addr, forward_address_at: new Date().toISOString() })
     .eq('claim_id', claim.id);
   if (error) return NextResponse.json({ error: 'Could not save your address.' }, { status: 500 });
+  await alertStaff(claim, 'Mailing address for the check saved', [addr]);
   return NextResponse.json(await publicView(claim));
 }

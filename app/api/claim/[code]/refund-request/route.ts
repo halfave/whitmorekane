@@ -3,6 +3,7 @@ import { createHash } from 'crypto';
 import { admin, loadClaim, isSigned, publicView, BUCKET } from '@/lib/server';
 import { ppu1ForClaim } from '@/lib/packet';
 import { sendMail } from '@/lib/mail';
+import { alertStaff } from '@/lib/alert';
 
 const pdfResponse = (bytes: Uint8Array | Buffer, name: string) =>
   new NextResponse(Buffer.from(bytes), {
@@ -45,6 +46,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ cod
     };
     await admin.from('claims').update(patch).eq('id', claim.id);
     Object.assign(claim, patch);
+    await alertStaff(claim, 'Refund request signed: ready to file', [`Signed by ${patch.refund_request_signer || 'the owner'}.`]);
 
     // Freeze the signed form: store the exact PDF and its fingerprint, then email a copy.
     const bytes = await ppu1ForClaim(claim.id);

@@ -4,6 +4,7 @@ import { agreementText, AGREEMENT_VERSION, sha256 } from '@/lib/agreement';
 import { ESIGN_VERSION } from '@/lib/esign';
 import { agreementPdf } from '@/lib/agreementPdf';
 import { sendMail } from '@/lib/mail';
+import { alertStaff } from '@/lib/alert';
 
 export async function POST(req: NextRequest, { params }: { params: Promise<{ code: string }> }) {
   const { code } = await params;
@@ -72,5 +73,6 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ cod
     if (sent) await admin.from('authorizations').update({ copy_emailed_at: new Date().toISOString() }).eq('id', auth.id);
   } catch { /* the signature record is saved; the copy can be resent by staff */ }
 
+  await alertStaff(claim, 'Agreement signed', [`Signed by ${name}${b.signerTitle ? `, ${b.signerTitle}` : ''}\n${email}`]);
   return NextResponse.json(await publicView(claim));
 }

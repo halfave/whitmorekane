@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { admin, loadClaim, isSigned, publicView } from '@/lib/server';
+import { alertStaff } from '@/lib/alert';
 
 export async function POST(req: NextRequest, { params }: { params: Promise<{ code: string }> }) {
   const { code } = await params;
@@ -43,5 +44,6 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ cod
     submitted_at: new Date().toISOString(),
   });
   if (error) return NextResponse.json({ error: 'Could not save your information.' }, { status: 500 });
+  await alertStaff(claim, 'Receipts step completed', [`Paid by: ${b.paidBy === 'yes' ? 'the owner' : b.paidBy === 'no' ? `someone else${s('payerName') ? ` (${s('payerName')})` : ''}` : 'not sure'}`, payUnknown ? 'Owner can’t find any receipts: request the payment records from the agency.' : '']);
   return NextResponse.json(await publicView(claim));
 }

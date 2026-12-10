@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
 import { admin, BUCKET } from '@/lib/server';
+import { ownerStatusMail } from '@/lib/ownerMail';
 import { requireAdmin } from '@/lib/admin';
 
 export const dynamic = 'force-dynamic';
@@ -24,9 +25,11 @@ async function updateClaim(f: FormData) {
   await requireAdmin();
   const id = String(f.get('id'));
   const status = String(f.get('status'));
-  const patch: any = { status, admin_notes: String(f.get('admin_notes') || '') || null };
-  if (status === 'filed') patch.filed_at = new Date().toISOString();
+  const patch: any = { status, admin_notes: String(f.get('admin_notes') || '') || null, fee_payment_url: String(f.get('fee_payment_url') || '').trim() || null };
+  const { data: before } = await admin.from('claims').select('status,filed_at').eq('id', id).single();
+  if (status === 'filed' && !before?.filed_at) patch.filed_at = new Date().toISOString();
   await admin.from('claims').update(patch).eq('id', id);
+  await ownerStatusMail(id, status, before?.status);
   revalidatePath(`/admin/claims/${id}`);
 }
 
@@ -129,6 +132,7 @@ export default async function ClaimAdmin({ params }: { params: Promise<{ id: str
             <select name="status" defaultValue={c.status} className={inp}>{STATUSES.map((s) => <option key={s} value={s}>{s.replace('_', ' ')}</option>)}</select>
           </label>
           <label className="text-xs">Internal notes<input name="admin_notes" defaultValue={c.admin_notes || ''} className={inp} /></label>
+          <label className="text-xs sm:col-span-3">Fee payment link (bank transfer). The owner sees a Pay button once the status is “paid”.<input name="fee_payment_url" type="url" placeholder="https://" defaultValue={c.fee_payment_url || ''} className={inp} /></label>
           <button className="rounded bg-[#13302a] px-4 py-2 text-sm text-white">Save</button>
         </form>
       </div>

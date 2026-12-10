@@ -31,6 +31,8 @@ export async function publicView(c: any) {
   let hasForwardAddress = false;
   let docs: string[] = [];
   let records: any[] = [];
+  let check: any = null;
+  let fee: any = null;
   const summons: string[] = c.summons_numbers?.length ? c.summons_numbers : c.violation_number ? [c.violation_number] : [];
   if (signed) {
     const [{ data: info }, { data: d }, { data: recs }] = await Promise.all([
@@ -38,6 +40,21 @@ export async function publicView(c: any) {
       admin.from('documents').select('kind,summons_number,file_name,storage_path,uploaded_at').eq('claim_id', c.id).order('uploaded_at'),
       admin.from('refund_records').select('ticket_number,violation_date,property_address,property_borough,paid_amount,penalty_imposed,credit,proof_unavailable').eq('claim_id', c.id),
     ]);
+    // Once the agency's check has arrived: show it, and what is owed before it is mailed.
+    if (['paid', 'closed'].includes(c.status)) {
+      const { data: l } = await admin.from('claim_ledger').select('*').eq('claim_id', c.id).maybeSingle();
+      const recovered = Number(l?.refunded || 0) + Number(l?.offset || 0) || Number(c.check_amount || 0);
+      const total = Number(l?.fee_invoiced || 0) || Math.round(recovered * Number(c.fee_pct)) / 100;
+      const settled = Number(l?.fee_paid || 0) + Number(l?.fee_waived || 0);
+      check = {
+        amount: c.check_amount != null ? Number(c.check_amount) : null,
+        number: c.check_number || null,
+        receivedOn: c.check_received_on || null,
+        mailedOn: c.check_forwarded_on || null,
+        hasImage: (d || []).some((x: any) => x.kind === 'refund_check'),
+      };
+      fee = { total, paid: total > 0 && settled >= total - 0.005, due: Math.max(0, Math.round((total - settled) * 100) / 100), payUrl: c.fee_payment_url || null };
+    }
     hasInfo = !!info;
     hasForwardAddress = !!info?.mailing_address;
     docs = Array.from(new Set((d || []).map((x: any) => x.kind)));
@@ -72,6 +89,8 @@ export async function publicView(c: any) {
     hasForwardAddress,
     docs,
     records,
+    check,
+    fee,
     refundRequestSigned: !!c.refund_request_signed_at,
     filedAt: c.filed_at,
     respondentAddress: signed ? c.respondent_address || null : null,

@@ -5,10 +5,10 @@ export const metadata = { title: 'How it works | Whitmore Kane' };
 const STEPS = [
   { t: 'Look up your claim', time: '1 minute', d: 'Enter the claim code and ZIP code from your letter. You’ll see how much a New York City agency is holding for you.' },
   { t: 'Sign the authorization', time: '2 minutes', d: 'Read our short agreement and sign with your mouse or finger. Once you sign, we show you the agency and the record your money is tied to.' },
-  { t: 'Upload your old receipt', time: '5 minutes', d: 'Upload proof of the payment you already made, like a receipt or statement page. We walk you through it.' },
+  { t: 'Upload your old receipts', time: '5 minutes', d: 'Upload proof of each payment you already made, like an emailed receipt or a statement page. We show you where to look.' },
   { t: 'Sign the refund request', time: '2 minutes', d: 'We prepare the agency’s official paperwork from your details. Review it and sign electronically.' },
   { t: 'We handle the agency', time: 'Several weeks', d: 'We file everything, answer the agency’s questions and deal with any issues that come up. You can check progress any time on the Claim status page.' },
-  { t: 'You get your check', time: 'When the agency pays', d: 'The agency mails the check to us as your agent. We never cash it: we verify it and mail it to you uncashed. After you receive it, we invoice 15%.' },
+  { t: 'You get your check', time: 'When the agency pays', d: 'The agency mails the check to us as your agent. We never cash it. You see an image of it in your portal, pay our 15% fee by bank transfer, and we mail it to you uncashed the same business day.' },
 ];
 
 const NEED = [
