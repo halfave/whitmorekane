@@ -134,7 +134,7 @@ export default function Home() {
 }
 
 const FAQ = [
-  { q: 'Is this a scam?', a: 'No. We never ask for money upfront, a Social Security number or bank login. You pay nothing unless your money comes back, and we never cash your check: it reaches you uncashed. Once you sign, we show you the agency and record number, so you can check the claim with the agency yourself. Whitmore Kane is a trade name of Half Ave Company LLC, a New York company.' },
+  { q: 'Is this a scam?', a: 'No. We never ask for money upfront, a Social Security number or bank login. You pay nothing unless your money comes back, and we never cash your check: it reaches you uncashed. Once you sign, we show you the agency and record number, so you can check the claim with the agency yourself. Whitmore Kane LLC is a New York company.' },
   { q: 'Where does the money come from?', a: 'A New York City agency is holding money that belongs to you or your company. Once you sign, we show you which agency and the record number.' },
   { q: 'Can I claim it myself?', a: 'Yes, you can contact the agency directly at no cost. People who try often get stuck: tracking down years-old payment records, sorting out who the original payer was, or finding the money applied to another balance. We’ve handled these before and know how to resolve them.' },
   { q: 'What does it cost?', a: '15% of what’s recovered. You owe it only if money comes back, and we invoice you after you receive your check. Nothing upfront.' },
