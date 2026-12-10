@@ -336,7 +336,6 @@ function RefundRequestStep({ code, zip, agency, count, onDone }: { code: string;
                 <div className="mt-1 border-b border-[#13302a] pb-1 font-mono text-[18px] text-[#13302a]">{today}</div>
               </div>
             </div>
-            {count > 1 && <p className="mt-3 text-[12px] text-[#6b756f]">The agency needs one form per violation, so your signature and date go on all {count}.</p>}
           </div>
         </div>
       )}
@@ -443,11 +442,6 @@ function CheckArrived({ view, code, zip, onDone }: { view: View; code: string; z
       <h2 className="text-[22px] font-medium text-[#13302a]">Good news: your check has arrived</h2>
       <p className="mt-2 text-[14px] text-[#4a5550]">We’ve received and verified the agency’s check. It is made out to you, and we will never cash it.</p>
 
-      <div className="mt-5 grid gap-3 bg-[#fbf9f5] p-4 text-[14px] sm:grid-cols-3">
-        <div><div className="text-[11px] font-bold uppercase tracking-[0.15em] text-[#6b756f]">Check amount</div><div className="mt-1 text-[20px] font-semibold text-[#13302a]">{c?.amount != null ? usd(c.amount) : '—'}</div></div>
-        <div><div className="text-[11px] font-bold uppercase tracking-[0.15em] text-[#6b756f]">Our fee ({view.feePct}%)</div><div className="mt-1 text-[20px] font-semibold text-[#13302a]">{fee ? usd(fee.total) : '—'}</div></div>
-        <div><div className="text-[11px] font-bold uppercase tracking-[0.15em] text-[#6b756f]">You keep</div><div className="mt-1 text-[20px] font-semibold text-[#13302a]">{c?.amount != null && fee ? usd(c.amount - fee.total) : '—'}</div></div>
-      </div>
 
       {c?.hasImage && (
         <div className="mt-5">
