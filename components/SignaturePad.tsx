@@ -58,7 +58,7 @@ export default function SignaturePad({ onChange }: { onChange: (png: string) => 
         <div className="pointer-events-none absolute bottom-6 left-6 right-6 border-b border-dashed border-[#b8b1a5]" />
         {empty && <div className="pointer-events-none absolute inset-0 grid place-items-center text-sm text-[#9a9388]">Sign here with your mouse or finger</div>}
       </div>
-      <button type="button" onClick={clear} className="mt-1 text-xs underline">Clear</button>
+      <button type="button" onClick={clear} className="mt-1 -ml-2 px-2 py-2 text-[13px] underline">Clear signature</button>
     </div>
   );
 }

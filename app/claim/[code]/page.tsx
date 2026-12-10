@@ -218,7 +218,7 @@ function AuthorizeStep({ view, code, zip, onDone }: { view: View; code: string; 
         <input type="checkbox" checked={f.esignConsent} onChange={(e) => setF({ ...f, esignConsent: e.target.checked })} className="mt-1 accent-[#13302a]" />
         <span>
           I agree to use electronic records and signatures for this claim, and I can open and keep PDF files.{' '}
-          <button type="button" onClick={() => setShowEsign(!showEsign)} className="text-[#a8703f] underline">{showEsign ? 'Hide details' : 'Read the details'}</button>
+          <button type="button" onClick={() => setShowEsign(!showEsign)} className="py-1 text-[#a8703f] underline">{showEsign ? 'Hide details' : 'Read the details'}</button>
         </span>
       </label>
       {showEsign && <pre className="mt-2 max-h-60 overflow-auto whitespace-pre-wrap border border-[#e6e0d5] bg-[#fbf9f5] p-4 font-[family-name:var(--font-display)] text-[12px] leading-relaxed text-[#2b3631]">{ESIGN_DISCLOSURE}</pre>}
