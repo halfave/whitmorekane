@@ -1,6 +1,6 @@
 export const FIRM = 'Whitmore Kane';
 export const FIRM_LEGAL = 'Whitmore Kane LLC';
-export const AGREEMENT_VERSION = '2026-12-10a';
+export const AGREEMENT_VERSION = '2026-12-10b';
 
 export function agreementText(p: { respondent: string; amount: number; feePct: number; code?: string }) {
   const amt = p.amount.toLocaleString('en-US', { style: 'currency', currency: 'USD' });
@@ -24,7 +24,7 @@ Estimated amount: ${amt}
 
 7. When the fee is due. The fee is due when the agency's refund check reaches the Firm, or when the agency approves a credit or offset, whichever comes first. The Firm will send the Owner an invoice through the claim portal, payable, at the Owner's choice, by check made out to Whitmore Kane LLC and mailed to the Firm's address or by bank transfer through the claim portal. The fee is paid before the check is mailed. Unpaid amounts after 30 days accrue interest at 1% per month, and the Owner will pay reasonable costs of collection.
 
-8. Term and no cancellation. This agreement takes effect when the Owner signs it and the Owner cannot cancel it. The Firm has an exclusive period of six (6) months from the signing date to recover the funds. During that period the Owner will not seek the refund itself or through anyone else, and the fee in section 6 applies to any refund, credit or offset the agency approves on the records in this claim, even if the Owner or anyone acting for the Owner deals with the agency directly. If the Firm has filed a refund request within the six months, this agreement continues until the agency decides that request. If the Firm has not filed a refund request within the six months, this agreement ends and no fee is owed.
+8. Term and no cancellation. This agreement takes effect when the Owner signs it and the Owner cannot cancel it. The Firm has an exclusive period of six (6) months from the signing date to recover the funds. During that period the Owner will not seek the refund itself or through anyone else, and the fee in section 6 applies to any refund, credit or offset the agency approves on the records in this claim, even if the Owner or anyone acting for the Owner deals with the agency directly. If the Firm has not recovered the funds within the six months, this agreement ends and no fee is owed.
 
 9. Accuracy. The Owner confirms that the information and documents it provides are true and that the signer is authorized to act for the Owner.
 
