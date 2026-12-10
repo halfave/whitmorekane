@@ -5,10 +5,10 @@ const WAYS: [string, string, string][] = [
   ['Use the cancelled check', 'If it was paid by check, a photo of the front and back works.', ''],
 ];
 
-export default function FindReceipt({ many = false }: { many?: boolean }) {
+export default function FindReceipt({ many = false, helper = false }: { many?: boolean; helper?: boolean }) {
   return (
     <div>
-      <h3 className="text-[18px] font-semibold text-[#13302a]">How to find your receipt{many ? 's' : ''}</h3>
+      <h3 className="text-[18px] font-semibold text-[#13302a]">How to find {helper ? 'the' : 'your'} receipt{many ? 's' : ''}</h3>
       <p className="mt-1 text-[14px] text-[#4a5550]">Any one of these works. It only needs to show the amount and the date it was paid.</p>
       <ol className="mt-4 grid gap-3 sm:grid-cols-3">
         {WAYS.map(([t, d, tag], i) => (
@@ -22,9 +22,6 @@ export default function FindReceipt({ many = false }: { many?: boolean }) {
           </li>
         ))}
       </ol>
-      <p className="mt-3 text-[13px] text-[#4a5550]">
-        <b className="text-[#13302a]">Someone else pays your bills?</b> Ask your managing agent or bookkeeper to search their email and statements too.
-      </p>
     </div>
   );
 }

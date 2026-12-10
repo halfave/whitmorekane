@@ -11,7 +11,9 @@ const usd = (n: number | null | undefined) => Number(n || 0).toLocaleString('en-
 const post = (url: string, body: object) => fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
 
 // One row per record on the claim, each with its own upload button and a clear done / still-needed state.
-export default function ProofList({ records, code, zip, onView }: { records: ProofRecord[]; code: string; zip: string; onView: (v: any) => void }) {
+// `api` points the same list at an upload-only link (someone other than the owner); `helper` words it for them.
+export default function ProofList({ records, code, zip, onView, api, helper = false }: { records: ProofRecord[]; code: string; zip: string; onView: (v: any) => void; api?: string; helper?: boolean }) {
+  const base = api || `/api/claim/${code}`;
   const [busy, setBusy] = useState<string>('');   // summons currently uploading
   const [err, setErr] = useState<{ s: string; m: string } | null>(null);
   const [reuse, setReuse] = useState<string>(''); // summons whose "use a receipt I already uploaded" menu is open
@@ -22,7 +24,7 @@ export default function ProofList({ records, code, zip, onView }: { records: Pro
   const uploaded = Array.from(new Map(records.filter((r) => r.proof).map((r) => [r.proof!.path, r.proof!])).values());
 
   async function save(summons: string, body: object) {
-    const r = await post(`/api/claim/${code}/documents`, { ...body, summons, zip });
+    const r = await post(`${base}/documents`, { ...body, summons, zip });
     const j = await r.json();
     if (!r.ok) throw new Error(j.error || 'Could not save.');
     onView(j.view);
@@ -32,7 +34,7 @@ export default function ProofList({ records, code, zip, onView }: { records: Pro
     if (!file) return;
     setErr(null); setBusy(summons);
     try {
-      const r = await post(`/api/claim/${code}/upload-url`, { kind: 'proof_of_payment', fileName: file.name, summons, zip });
+      const r = await post(`${base}/upload-url`, { kind: 'proof_of_payment', fileName: file.name, summons, zip });
       const j = await r.json();
       if (!r.ok) throw new Error(j.error);
       const { error } = await supabase.storage.from('claim-docs').uploadToSignedUrl(j.path, j.token, file);
@@ -58,7 +60,7 @@ export default function ProofList({ records, code, zip, onView }: { records: Pro
           </div>
           <div className="mt-2 h-2 overflow-hidden rounded-full bg-[#e6e0d5]"><div className="h-full bg-[#a8703f] transition-all" style={{ width: `${(done / records.length) * 100}%` }} /></div>
           <p className="mt-3 text-[13px] text-[#4a5550]">
-            Your claim covers {records.length} separate payments. Upload a receipt for each one below. One receipt often covers several
+            {helper ? 'There are' : 'Your claim covers'} {records.length} separate payments. Upload a receipt for each one below. One receipt often covers several
             payments: upload it once, then pick <b>Use a receipt I already uploaded</b> on the others.
           </p>
         </div>
@@ -78,7 +80,7 @@ export default function ProofList({ records, code, zip, onView }: { records: Pro
                       {r.paid != null ? <>Payment of {usd(r.paid)}</> : <>Payment {i + 1}</>}{r.year ? <span className="font-normal text-[#4a5550]"> · {r.year}</span> : null}
                     </div>
                     <div className="mt-0.5 text-[13px] text-[#4a5550]">Record <b className="font-mono text-[#13302a]">{r.summons}</b>{r.property ? <> · {r.property}</> : null}</div>
-                    {r.credit != null && <div className="mt-0.5 text-[12px] text-[#6b756f]">You’re owed {usd(r.credit)} back on this one.</div>}
+                    {!helper && r.credit != null && <div className="mt-0.5 text-[12px] text-[#6b756f]">You’re owed {usd(r.credit)} back on this one.</div>}
                   </div>
                 </div>
                 <span className={`shrink-0 rounded-full px-3 py-1 text-[11px] font-bold uppercase tracking-[0.1em] ${ok ? 'bg-green-700 text-white' : r.cantFind ? 'bg-[#e6e0d5] text-[#4a5550]' : 'bg-[#a8703f] text-white'}`}>
@@ -117,7 +119,7 @@ export default function ProofList({ records, code, zip, onView }: { records: Pro
           );
         })}
       </ol>
-      <p className="mt-3 text-[12px] text-[#6b756f]">PDF or a phone photo. For a check, include the front and back. You can come back with your claim code and add the rest later.</p>
+      <p className="mt-3 text-[12px] text-[#6b756f]">PDF or a phone photo. For a check, include the front and back. {helper ? 'You can come back to this link and add the rest later.' : 'You can come back with your claim code and add the rest later.'}</p>
     </div>
   );
 }

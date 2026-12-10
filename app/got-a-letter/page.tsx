@@ -15,6 +15,10 @@ export default function GotALetter() {
             your letter to see the details.
           </p>
           <div className="mx-auto mt-8 max-w-[720px] bg-white p-4 shadow-sm"><ClaimForm inline /></div>
+          <p className="mx-auto mt-5 max-w-[560px] text-[14px] text-[#4a5550]">
+            <b className="text-[#13302a]">Not the person who pays the bills?</b> You only need to sign. Then enter your accountant’s or
+            managing agent’s email, and we send them the request for the payment records.
+          </p>
         </div>
       </section>
 

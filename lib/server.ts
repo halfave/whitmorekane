@@ -35,6 +35,7 @@ export async function publicView(c: any) {
   let records: any[] = [];
   let check: any = null;
   let fee: any = null;
+  let handoff: any = null;
   const summons: string[] = c.summons_numbers?.length ? c.summons_numbers : c.violation_number ? [c.violation_number] : [];
   if (signed) {
     const [{ data: info }, { data: d }, { data: recs }] = await Promise.all([
@@ -59,6 +60,9 @@ export async function publicView(c: any) {
     }
     hasInfo = !!info;
     hasForwardAddress = !!info?.mailing_address;
+    // Latest "send this to whoever pays our violations" link, if the owner sent one.
+    const { data: ho } = await admin.from('record_handoffs').select('email,created_at,last_opened_at').eq('claim_id', c.id).order('created_at', { ascending: false }).limit(1);
+    handoff = ho?.[0] ? { email: ho[0].email, sentAt: ho[0].created_at, opened: !!ho[0].last_opened_at } : null;
     docs = Array.from(new Set((d || []).map((x: any) => x.kind)));
     // One line per summons, each with its own proof of payment.
     const proofs = (d || []).filter((x: any) => x.kind === 'proof_of_payment');
@@ -93,6 +97,7 @@ export async function publicView(c: any) {
     records,
     check,
     fee,
+    handoff,
     refundRequestSigned: !!c.refund_request_signed_at,
     filedAt: c.filed_at,
     respondentAddress: signed ? c.respondent_address || null : null,

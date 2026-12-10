@@ -20,8 +20,9 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ cod
   const { data: docs } = await admin.from('documents').select('kind').eq('claim_id', claim.id);
   const kinds = new Set((docs || []).map((d: any) => d.kind));
   const { count: cant } = await admin.from('refund_records').select('ticket_number', { count: 'exact', head: true }).eq('claim_id', claim.id).eq('proof_unavailable', true);
-  if (!payUnknown && !kinds.has('proof_of_payment') && !cant) {
-    return NextResponse.json({ error: 'Upload proof for at least one record, or tick “I can’t find it.”' }, { status: 400 });
+  const { count: handed } = await admin.from('record_handoffs').select('id', { count: 'exact', head: true }).eq('claim_id', claim.id);
+  if (!payUnknown && !kinds.has('proof_of_payment') && !cant && !handed) {
+    return NextResponse.json({ error: 'Upload proof for at least one record, send the request to whoever pays your violations, or tick “I can’t find it.”' }, { status: 400 });
   }
 
   const amt = s('payAmount').replace(/[$,]/g, '');
@@ -44,6 +45,6 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ cod
     submitted_at: new Date().toISOString(),
   });
   if (error) return NextResponse.json({ error: 'Could not save your information.' }, { status: 500 });
-  await alertStaff(claim, 'Receipts step completed', [`Paid by: ${b.paidBy === 'yes' ? 'the owner' : b.paidBy === 'no' ? `someone else${s('payerName') ? ` (${s('payerName')})` : ''}` : 'not sure'}`, payUnknown ? 'Owner can’t find any receipts: request the payment records from the agency.' : '']);
+  await alertStaff(claim, 'Receipts step completed', [`Paid by: ${b.paidBy === 'yes' ? 'the owner' : b.paidBy === 'no' ? `someone else${s('payerName') ? ` (${s('payerName')})` : ''}` : 'not sure'}`, payUnknown ? 'Owner can’t find any receipts: request the payment records from the agency.' : '', handed && !kinds.has('proof_of_payment') ? 'Receipts are with someone else: the owner sent them the upload link.' : '']);
   return NextResponse.json(await publicView(claim));
 }

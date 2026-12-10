@@ -8,12 +8,14 @@ import PaymentExamples from '@/components/PaymentExamples';
 import FindReceipt from '@/components/FindReceipt';
 import AddressLookup from '@/components/AddressLookup';
 import ProofList, { type ProofRecord } from '@/components/ProofList';
+import Handoff, { type HandoffInfo } from '@/components/Handoff';
 
 type View = {
   code: string; respondent: string; amount: number; agency: string; feePct: number; status: string;
   signed: boolean; hasInfo: boolean; hasForwardAddress: boolean; docs: string[]; records?: ProofRecord[];
   check?: { amount: number | null; number: string | null; receivedOn: string | null; mailedOn: string | null; hasImage: boolean } | null;
   fee?: { total: number; paid: boolean; due: number; payUrl: string | null } | null;
+  handoff?: HandoffInfo;
   refundRequestSigned: boolean; filedAt: string | null; respondentAddress?: string | null;
   details: { summons: string[]; property: string | null; penalty: number | null; paid: number | null } | null;
 };
@@ -240,6 +242,9 @@ function DetailsStep({ view, code, zip, onDone, onView }: { view: View; code: st
   const [err, setErr] = useState(''); const [busy, setBusy] = useState(false);
   const set = (k: string) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => setF({ ...f, [k]: e.target.value });
   const uploaded = records.filter((r) => r.proof).length;
+  // Who has the receipts: the owner ("me") or whoever pays their violations ("other"). Asked first, before anything else.
+  const [who, setWho] = useState<'' | 'me' | 'other'>(view.handoff ? 'other' : uploaded > 0 ? 'me' : '');
+  const pick = (on: boolean) => `flex-1 basis-[220px] border-2 p-4 text-left transition ${on ? 'border-[#13302a] bg-[#eef4f2]' : 'border-[#cfc8bc] bg-white hover:border-[#a8703f]'}`;
 
   async function submit(e: React.FormEvent) {
     e.preventDefault(); setBusy(true); setErr('');
@@ -256,7 +261,29 @@ function DetailsStep({ view, code, zip, onDone, onView }: { view: View; code: st
         {many ? ` Your claim covers ${records.length} payments, so we need a receipt for each. One receipt can cover several.` : ' One document is all we need.'}
       </p>
 
-      <div className="mt-6"><FindReceipt many={many} /></div>
+      <div className="mt-6">
+        <h3 className="text-[18px] font-semibold text-[#13302a]">Who pays your violations?</h3>
+        <div className="mt-3 flex flex-wrap gap-3">
+          <button type="button" onClick={() => setWho('me')} aria-pressed={who === 'me'} className={pick(who === 'me')}>
+            <div className="text-[16px] font-semibold text-[#13302a]">I do</div>
+            <div className="mt-1 text-[13px] text-[#4a5550]">I’ll find the receipt{many ? 's' : ''} and upload {many ? 'them' : 'it'} myself.</div>
+          </button>
+          <button type="button" onClick={() => setWho('other')} aria-pressed={who === 'other'} className={pick(who === 'other')}>
+            <div className="text-[16px] font-semibold text-[#13302a]">Someone else</div>
+            <div className="mt-1 text-[13px] text-[#4a5550]">My accountant, bookkeeper or managing agent. Send them the request.</div>
+          </button>
+        </div>
+      </div>
+
+      {who === 'other' && (
+        <div className="mt-6">
+          <Handoff code={code} zip={zip} count={records.length} handoff={view.handoff || null} onView={onView} />
+          {view.handoff && <p className="mt-3 text-[13px] text-[#4a5550]">You’re done with this part. Continue below to sign the refund request so we can file as soon as they upload.</p>}
+        </div>
+      )}
+
+      {who === 'me' && <>
+      <div className="mt-8"><FindReceipt many={many} /></div>
 
       <details className="group mt-4 border border-[#ddd5c7] bg-[#fbf9f5]">
         <summary className="cursor-pointer list-none px-4 py-3 text-[14px] font-medium text-[#13302a]">
@@ -277,6 +304,9 @@ function DetailsStep({ view, code, zip, onDone, onView }: { view: View; code: st
           <span>I can’t find {many ? 'any of them' : 'it'}. Please request the payment record{many ? 's' : ''} from the agency for me. This can add a few weeks.</span>
         </label>
       </div>
+      </>}
+
+      {who !== '' && <>
 
       <div className="mt-8 grid gap-4 border-t border-[#e6e0d5] pt-6 sm:grid-cols-2">
         <label className={`${label} sm:col-span-2`}>Owner or company name<input required className={input} value={f.entityName} onChange={set('entityName')} /></label>
@@ -291,8 +321,10 @@ function DetailsStep({ view, code, zip, onDone, onView }: { view: View; code: st
       {err && <p className="mt-4 text-[14px] text-red-700">{err}</p>}
       <div className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-2">
         <button disabled={busy} className={btn}>{busy ? 'Saving…' : 'Continue to step 3'}</button>
-        {many && uploaded > 0 && uploaded < records.length && !f.payUnknown && <span className="text-[13px] text-[#6b756f]">You can continue now and add the other receipts later.</span>}
+        {who === 'me' && many && uploaded > 0 && uploaded < records.length && !f.payUnknown && <span className="text-[13px] text-[#6b756f]">You can continue now and add the other receipts later.</span>}
+        {who === 'other' && !view.handoff && <span className="text-[13px] text-[#6b756f]">Send them the request above first.</span>}
       </div>
+      </>}
     </form>
   );
 }
@@ -372,6 +404,10 @@ function Track({ view, code, zip, onDone }: { view: View; code: string; zip: str
         <h2 className="text-[22px] font-medium uppercase text-[#13302a]">Receipts still needed</h2>
         <p className="mb-4 mt-2 text-[14px] text-[#4a5550]">Add any receipts you’ve found since. Each one we have speeds up that payment’s refund.</p>
         <ProofList records={view.records || []} code={code} zip={zip} onView={onDone} />
+        <div className="mt-6 border-t border-[#e6e0d5] pt-6">
+          <h3 className="mb-3 text-[16px] font-semibold text-[#13302a]">Does someone else have them?</h3>
+          <Handoff code={code} zip={zip} count={(view.records || []).length} handoff={view.handoff || null} onView={onDone} />
+        </div>
       </div>
     )}
     <div className={card}>
