@@ -3,7 +3,6 @@ import { createHash } from 'crypto';
 import { admin, loadClaim, isSigned, publicView, BUCKET } from '@/lib/server';
 import { ppu1ForClaim } from '@/lib/packet';
 import { buildPpu1 } from '@/lib/ppu1';
-import { sendMail } from '@/lib/mail';
 import { alertStaff } from '@/lib/alert';
 
 const pdfResponse = (bytes: Uint8Array | Buffer, name: string) =>
@@ -70,18 +69,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ cod
         await admin.from('documents').insert({ claim_id: claim.id, kind: 'ppu1', storage_path: path, file_name: file });
         Object.assign(claim, { refund_request_pdf_path: path, refund_request_sha256: digest });
       }
-      const to = a?.[0]?.signer_email;
-      if (to) {
-        const sent = await sendMail({
-          to,
-          subject: `Your signed refund request – claim ${claim.claim_code}`,
-          heading: 'Your refund request is signed',
-          cta: { label: 'Check your claim status', url: 'https://whitmorekane.com/status' },
-          text: `Hi ${a?.[0]?.signer_name || ''},\n\nYour signed refund request for ${claim.respondent_name} is attached. We'll file it with the agency and keep you posted.\n\nWhitmore Kane\nclaims@whitmorekane.com`,
-          attachments: [{ filename: file, content: bytes }],
-        });
-        if (sent) await admin.from('claims').update({ refund_request_copy_emailed_at: new Date().toISOString() }).eq('id', claim.id);
-      }
+      // No email for this one: the signed copy is on the owner's claim page, and they hear from us when it is filed.
     }
   }
   return NextResponse.json(await publicView(claim));

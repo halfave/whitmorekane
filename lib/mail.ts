@@ -9,6 +9,7 @@ type Mail = {
   code?: string;           // one-time code, shown large
   cta?: { label: string; url: string };
   attachments?: Att[];
+  scheduledAt?: string;     // e.g. 'in 1 hour': Resend holds the email until then
 };
 
 const SITE = 'https://whitmorekane.com';
@@ -60,6 +61,7 @@ export async function sendMail(p: Mail) {
         subject: p.subject,
         text: p.text,
         html: brandedHtml(p),
+        ...(p.scheduledAt ? { scheduled_at: p.scheduledAt } : {}),
         attachments: (p.attachments || []).map((a) => ({ filename: a.filename, content: Buffer.from(a.content).toString('base64') })),
       }),
     });

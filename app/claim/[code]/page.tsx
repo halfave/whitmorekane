@@ -1,5 +1,5 @@
 'use client';
-import { use, useEffect, useState } from 'react';
+import { use, useEffect, useRef, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { ESIGN_DISCLOSURE } from '@/lib/esign';
 import { agreementText, FIRM } from '@/lib/agreement';
@@ -60,6 +60,13 @@ export default function ClaimPage({ params }: { params: Promise<{ code: string }
   }, [code]);
 
   const step = !view ? 0 : !view.signed ? 1 : !view.hasInfo ? 2 : !view.refundRequestSigned ? 3 : 4;
+
+  // After finishing a step, land at the top of the next one instead of mid-page.
+  const lastStep = useRef(0);
+  useEffect(() => {
+    if (lastStep.current && step > lastStep.current) window.scrollTo({ top: 0, behavior: 'smooth' });
+    lastStep.current = step;
+  }, [step]);
 
   return (
     <div className="font-[family-name:var(--font-display)]">
@@ -190,7 +197,7 @@ function AuthorizeStep({ view, code, zip, onDone }: { view: View; code: string; 
   return (
     <form onSubmit={submit} className={card}>
       <h2 className="text-[22px] font-medium uppercase text-[#13302a]">Step 1 · Sign the agreement</h2>
-      <p className="mt-2 text-[14px] text-[#4a5550]">Read the agreement, confirm your email, then sign. We’ll email you a signed copy.</p>
+      <p className="mt-2 text-[14px] text-[#4a5550]">Read the agreement, confirm your email, then sign. We’ll email you a signed copy for your records.</p>
       <pre className="mt-5 max-h-72 overflow-auto whitespace-pre-wrap border border-[#e6e0d5] bg-[#fbf9f5] p-4 font-[family-name:var(--font-display)] text-[13px] leading-relaxed text-[#2b3631]">{text}</pre>
       <div className="mt-6 grid gap-4 sm:grid-cols-2">
         <label className={label}>Your full name<input required className={input} value={f.signerName} onChange={(e) => setF({ ...f, signerName: e.target.value })} /></label>

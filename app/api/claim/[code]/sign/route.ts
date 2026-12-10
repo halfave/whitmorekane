@@ -62,14 +62,15 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ cod
     const path = `${claim.id}/other/${Date.now()}-${file}`;
     const up = await admin.storage.from(BUCKET).upload(path, Buffer.from(bytes), { contentType: 'application/pdf' });
     if (!up.error) await admin.from('documents').insert({ claim_id: claim.id, kind: 'other', storage_path: path, file_name: file });
-    const sent = await sendMail({
+    // Sent an hour later, so it doesn't pull the owner out of the receipts step they go straight into.
+    const mail = {
       to: email,
       subject: `Your signed agreement – claim ${claim.claim_code}`,
       heading: 'Your signed agreement',
-      cta: { label: 'Return to your claim', url: `https://whitmorekane.com/claim/${claim.claim_code}` },
-      text: `Hi ${name},\n\nThanks for signing. Your signed recovery agreement for ${claim.respondent_name} is attached. Keep it for your records.\n\nNext, return to your claim page to finish the remaining steps.\n\nWe now have six months to recover your funds. You pay nothing unless money comes back. Questions? Email claims@whitmorekane.com with your claim code.\n\nWhitmore Kane\nclaims@whitmorekane.com`,
+      text: `Hi ${name},\n\nYour signed recovery agreement for ${claim.respondent_name} is attached. Keep it for your records. There is nothing you need to do with this email.\n\nWe have six months to recover your funds, and you pay nothing unless money comes back. Questions? Email claims@whitmorekane.com with your claim code.\n\nWhitmore Kane\nclaims@whitmorekane.com`,
       attachments: [{ filename: file, content: bytes }],
-    });
+    };
+    const sent = (await sendMail({ ...mail, scheduledAt: 'in 1 hour' })) || (await sendMail(mail));
     if (sent) await admin.from('authorizations').update({ copy_emailed_at: new Date().toISOString() }).eq('id', auth.id);
   } catch { /* the signature record is saved; the copy can be resent by staff */ }
 
