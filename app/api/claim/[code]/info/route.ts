@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { admin, loadClaim, isSigned, publicView } from '@/lib/server';
 import { alertStaff } from '@/lib/alert';
+import { sendMail } from '@/lib/mail';
 
 export async function POST(req: NextRequest, { params }: { params: Promise<{ code: string }> }) {
   const { code } = await params;
@@ -45,5 +46,15 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ cod
   });
   if (error) return NextResponse.json({ error: 'Could not save your information.' }, { status: 500 });
   await alertStaff(claim, 'Receipts step completed', [`Paid by: ${b.paidBy === 'yes' ? 'the owner' : b.paidBy === 'no' ? `someone else${s('payerName') ? ` (${s('payerName')})` : ''}` : 'not sure'}`, payUnknown ? 'Owner can’t find any receipts: request the payment records from the agency.' : '']);
+  // Receipts uploaded by the person the owner sent them to: the owner needs to come back and sign the refund request.
+  if (b.helper && signer?.signer_email) {
+    await sendMail({
+      to: signer.signer_email,
+      subject: `Your receipts are in – sign the refund request (claim ${claim.claim_code})`,
+      heading: 'Your receipts are in',
+      cta: { label: 'Sign the refund request', url: `https://whitmorekane.com/claim/${claim.claim_code}` },
+      text: `Hi ${signer.signer_name || ''},\n\nThe payment receipts for ${claim.respondent_name} have been uploaded. The last step is yours: review and sign the refund request so we can file it. It takes about two minutes.\n\nYou will need your claim code (${claim.claim_code}) and ZIP code.\n\nWhitmore Kane\nclaims@whitmorekane.com`.replace('Hi ,', 'Hi,'),
+    });
+  }
   return NextResponse.json(await publicView(claim));
 }

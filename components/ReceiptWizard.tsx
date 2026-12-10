@@ -7,34 +7,38 @@ import type { ProofRecord } from '@/components/ProofList';
 const usd = (n: number | null | undefined) => Number(n || 0).toLocaleString('en-US', { style: 'currency', currency: 'USD' });
 const post = (url: string, body: object) => fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
 
-type Method = 'online' | 'check' | 'unsure';
-const WHERE: Record<Method, { t: string; d: string }> = {
-  online: { t: 'Search your email for “CityPay” or “{n}”', d: 'The City emails a receipt when a fine is paid online. No email? A bank or card statement page showing the charge works too (look for “NYC ECB”, “NYC DOF” or “CityPay”).' },
-  check: { t: 'Find the cancelled check', d: 'Your bank’s website keeps images of cleared checks. A photo or download of the front and back is what we need.' },
-  unsure: { t: 'Try these, in order', d: 'Search your email for “CityPay” or “{n}”. Then check bank or card statements for “NYC ECB”, “NYC DOF” or “CityPay”. If it was paid by check, your bank’s website has an image of it.' },
-};
+const PAYERS = [
+  ['self', 'Myself'],
+  ['accountant', 'My accountant'],
+  ['admin', 'An office administrator'],
+  ['other', 'Someone else'],
+] as const;
+type Payer = (typeof PAYERS)[number][0];
+const WHO: Record<Payer, string> = { self: 'you', accountant: 'your accountant', admin: 'your office administrator', other: 'them' };
 
-// Step 2 as one question per screen: who paid, how, then one screen per payment, then a short review.
-export default function ReceiptWizard({ view, code, zip, onView, onDone }: {
-  view: { respondent: string; amount: number; records?: ProofRecord[] }; code: string; zip: string; onView: (v: any) => void; onDone: (v: any) => void;
+// Step 2 as one question per screen: who pays the bills (and, if someone else, send it to them),
+// then one screen per payment, then a short review.
+export default function ReceiptWizard({ view, code, zip, helper = false, onView, onDone }: {
+  view: { respondent: string; amount: number; records?: ProofRecord[] }; code: string; zip: string; helper?: boolean; onView: (v: any) => void; onDone: (v: any) => void;
 }) {
   const records = view.records || [];
   const n = records.length;
-  // Screens: 0 intro, 1 who paid, 2 how, 3..3+n-1 one per payment, 3+n review.
-  const REVIEW = 3 + n;
+  // Screens: 0 intro, 1 who pays the bills, 2..2+n-1 one per payment, 2+n review.
+  const FIRST = 2, REVIEW = FIRST + n;
   const firstOpen = records.findIndex((r) => !r.proof && !r.cantFind);
   const started = records.some((r) => r.proof || r.cantFind);
-  const [at, setAt] = useState(started ? (firstOpen === -1 ? REVIEW : 3 + firstOpen) : 0);
-  const [paidBy, setPaidBy] = useState<'yes' | 'no' | 'unsure' | ''>(started ? 'yes' : '');
-  const [payerName, setPayerName] = useState('');
-  const [method, setMethod] = useState<Method | ''>(started ? 'unsure' : '');
+  const [at, setAt] = useState(started || helper ? (firstOpen === -1 ? REVIEW : FIRST + firstOpen) : 0);
+  const [payer, setPayer] = useState<Payer | ''>(helper ? 'self' : '');
+  const [handoff, setHandoff] = useState({ email: '', note: '' });
+  const [sentTo, setSentTo] = useState('');
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
   const top = useRef<HTMLDivElement>(null);
   const uploaded = useMemo(() => Array.from(new Map(records.filter((r) => r.proof).map((r) => [r.proof!.path, r.proof!])).values()), [records]);
 
   const go = (i: number) => { setErr(''); setAt(Math.max(0, Math.min(REVIEW, i))); };
-  useEffect(() => { top.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, [at]);
+  const mounted = useRef(false);
+  useEffect(() => { if (mounted.current) top.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }); mounted.current = true; }, [at]);
 
   async function save(summons: string, body: object) {
     const r = await post(`/api/claim/${code}/documents`, { ...body, summons, zip });
@@ -61,10 +65,22 @@ export default function ReceiptWizard({ view, code, zip, onView, onDone }: {
     try { await save(summons, body); setBusy(false); go(at + 1); return; } catch (e: any) { setErr(e.message); }
     setBusy(false);
   }
+  async function sendHandoff(e: React.FormEvent) {
+    e.preventDefault(); setErr(''); setBusy(true);
+    try {
+      const r = await post(`/api/claim/${code}/handoff`, { email: handoff.email, note: handoff.note, role: payer, zip });
+      const j = await r.json();
+      if (r.ok) setSentTo(handoff.email.trim()); else setErr(j.error || 'Could not send.');
+    } catch { setErr('We could not reach the server. Try again.'); }
+    setBusy(false);
+  }
   async function finish() {
     setErr(''); setBusy(true);
     const none = !records.some((r) => r.proof);
-    const r = await post(`/api/claim/${code}/info`, { entityName: view.respondent, paidBy: paidBy || 'unsure', payerName, payMethod: method || null, payUnknown: none, zip });
+    const r = await post(`/api/claim/${code}/info`, {
+      entityName: view.respondent, paidBy: 'yes', payMethod: 'online', payUnknown: none, zip, helper,
+      notes: payer ? `Bills paid by: ${PAYERS.find((p) => p[0] === payer)?.[1]}${sentTo ? ` (receipts step sent to ${sentTo})` : ''}${helper ? ' · completed from a helper link' : ''}` : null,
+    });
     const j = await r.json(); setBusy(false);
     r.ok ? onDone(j) : setErr(j.error);
   }
@@ -73,69 +89,77 @@ export default function ReceiptWizard({ view, code, zip, onView, onDone }: {
   const sub = 'mt-3 text-[15px] leading-relaxed text-[#4a5550]';
   const choice = (on: boolean) => `flex w-full items-center gap-3 border-2 px-5 py-4 text-left text-[16px] font-medium transition ${on ? 'border-[#a8703f] bg-[#fbf6ef] text-[#13302a]' : 'border-[#ddd5c7] bg-white text-[#13302a] hover:border-[#a8703f]'}`;
   const primary = 'inline-flex items-center justify-center rounded-full bg-gradient-to-b from-[#c9935f] to-[#a8703f] px-8 py-3.5 text-[15px] font-semibold text-white shadow-sm disabled:opacity-50 max-sm:w-full';
-  const total = REVIEW + 1;
-  const rec = at >= 3 && at < REVIEW ? records[at - 3] : null;
+  const field = 'mt-1 w-full border-b-2 border-[#cfc8bc] bg-transparent py-2 text-[18px] outline-none focus:border-[#a8703f]';
+  const rec = at >= FIRST && at < REVIEW ? records[at - FIRST] : null;
   const key = (k: string) => <span className="grid h-7 w-7 shrink-0 place-items-center rounded border border-[#cfc8bc] text-[12px] font-bold text-[#6b756f]">{k}</span>;
+  const owed = helper ? `${view.respondent} is owed` : 'You are owed';
 
   return (
     <div ref={top} className="min-w-0 scroll-mt-24 overflow-hidden border border-[#e6e0d5] bg-white">
-      <div className="h-1.5 bg-[#eee8dc]"><div className="h-full bg-[#a8703f] transition-all duration-500" style={{ width: `${(at / (total - 1)) * 100}%` }} /></div>
+      <div className="h-1.5 bg-[#eee8dc]"><div className="h-full bg-[#a8703f] transition-all duration-500" style={{ width: `${(at / REVIEW) * 100}%` }} /></div>
       <div className="flex items-center justify-between px-6 pt-4 text-[12px] font-bold uppercase tracking-[0.15em] text-[#6b756f] sm:px-10">
-        <span>Step 2 · Your receipts</span>
-        {at > 0 && <button type="button" onClick={() => go(at - 1)} className="py-1 font-medium normal-case tracking-normal text-[#13302a] underline">← Back</button>}
+        <span>Step 2 · Receipts</span>
+        {at > (helper ? FIRST : 0) && <button type="button" onClick={() => go(at === FIRST && helper ? FIRST : at - 1)} className="py-1 font-medium normal-case tracking-normal text-[#13302a] underline">← Back</button>}
       </div>
 
       <div key={at} className="wk-step-in min-h-[340px] px-6 pb-10 pt-8 sm:px-10">
         {at === 0 && (
           <>
-            <h2 className={q}>You are owed {usd(view.amount)} because you overpaid{n > 1 ? ` on ${n} payments` : ''}.</h2>
-            <p className={sub}>To submit your claim, the agency needs proof of {n > 1 ? 'each original payment' : 'the original payment'}: an emailed receipt, a statement page or a cancelled check. We’ll go through {n > 1 ? 'them one at a time' : 'it'} and show you where to look.</p>
-            <p className="mt-2 text-[14px] text-[#6b756f]">About 5 minutes. You can stop and come back with your claim code.</p>
+            <h2 className={q}>{owed} {usd(view.amount)} because {n > 1 ? `${n} payments were overpaid` : 'a payment was overpaid'}.</h2>
+            <p className={sub}>To submit the claim, the agency needs proof of {n > 1 ? 'each original payment' : 'the original payment'}. They were paid online, so each one has a CityPay receipt email. We’ll go through {n > 1 ? 'them one at a time' : 'it'}.</p>
+            <p className="mt-2 text-[14px] text-[#6b756f]">About 5 minutes.</p>
             <button type="button" onClick={() => go(1)} className={`mt-8 ${primary}`}>Start</button>
           </>
         )}
 
-        {at === 1 && (
+        {at === 1 && !sentTo && (
           <>
-            <h2 className={q}>Who made the original payment{n > 1 ? 's' : ''}?</h2>
-            <p className={sub}>The agency sends a refund to whoever paid.</p>
+            <h2 className={q}>Who usually pays your bills?</h2>
             <div className="mt-6 grid gap-3">
-              {([['yes', view.respondent], ['no', 'Someone else (a managing agent, contractor, expediter…)'], ['unsure', 'I’m not sure']] as const).map(([v, l], i) => (
-                <button key={v} type="button" onClick={() => { setPaidBy(v); if (v !== 'no') go(2); }} className={choice(paidBy === v)}>{key('ABC'[i])}<span>{l}</span></button>
+              {PAYERS.map(([v, l], i) => (
+                <button key={v} type="button" onClick={() => { setPayer(v); if (v === 'self') go(FIRST); }} className={choice(payer === v)}>{key('ABCD'[i])}<span>{l}</span></button>
               ))}
             </div>
-            {paidBy === 'no' && (
-              <div className="mt-5">
-                <label className="text-[14px] font-medium text-[#2b3631]">Who paid, if you know
-                  <input autoFocus value={payerName} onChange={(e) => setPayerName(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); go(2); } }} className="mt-1 w-full border-b-2 border-[#cfc8bc] bg-transparent py-2 text-[18px] outline-none focus:border-[#a8703f]" placeholder="Name or company" />
+            {payer && payer !== 'self' && (
+              <form onSubmit={sendHandoff} className="wk-step-in mt-8 border-t border-[#e6e0d5] pt-6">
+                <h3 className="text-[20px] font-medium leading-snug text-[#13302a]">This means digging up old receipts. Want us to send it to {WHO[payer]} to pull the records and upload them?</h3>
+                <p className="mt-2 text-[14px] text-[#4a5550]">They’ll get an email with a link that opens this exact step. No login needed.</p>
+                <label className="mt-5 block text-[14px] font-medium text-[#2b3631]">Their email
+                  <input required type="email" inputMode="email" autoComplete="off" autoCapitalize="none" spellCheck={false} autoFocus value={handoff.email} onChange={(e) => setHandoff({ ...handoff, email: e.target.value })} className={field} placeholder="name@company.com" />
                 </label>
-                <button type="button" onClick={() => go(2)} className={`mt-6 ${primary}`}>Next</button>
-              </div>
+                <label className="mt-5 block text-[14px] font-medium text-[#2b3631]">A note to them <span className="font-normal text-[#6b756f]">(optional)</span>
+                  <input value={handoff.note} onChange={(e) => setHandoff({ ...handoff, note: e.target.value })} maxLength={300} className={field} placeholder="Can you find these for me?" />
+                </label>
+                <div className="mt-7 flex flex-wrap items-center gap-x-5 gap-y-3">
+                  <button disabled={busy || !handoff.email} className={primary}>{busy ? 'Sending…' : 'Send it to them'}</button>
+                  <button type="button" onClick={() => go(FIRST)} className="py-2 text-[14px] font-medium text-[#13302a] underline">I’ll find them myself</button>
+                </div>
+              </form>
             )}
           </>
         )}
 
-        {at === 2 && (
+        {at === 1 && sentTo && (
           <>
-            <h2 className={q}>How {n > 1 ? 'were they' : 'was it'} paid?</h2>
-            <p className={sub}>This tells us where your receipt{n > 1 ? 's are' : ' is'}.</p>
-            <div className="mt-6 grid gap-3">
-              {([['online', 'Online, by card or bank account'], ['check', 'By check or money order'], ['unsure', 'I’m not sure']] as const).map(([v, l], i) => (
-                <button key={v} type="button" onClick={() => { setMethod(v); go(3); }} className={choice(method === v)}>{key('ABC'[i])}<span>{l}</span></button>
-              ))}
+            <h2 className={q}>Sent to {sentTo}.</h2>
+            <p className={sub}>They’ll get a link that opens this step. Their uploads show up here, and we’ll file as soon as the receipts are in.</p>
+            <p className="mt-2 text-[14px] text-[#6b756f]">The agency won’t release the refund without them, so it’s worth a quick nudge if you don’t see them come in.</p>
+            <div className="mt-8 flex flex-wrap items-center gap-x-5 gap-y-3">
+              <button type="button" onClick={() => go(FIRST)} className={primary}>Look for them myself too</button>
+              <button type="button" onClick={() => { setSentTo(''); setHandoff({ email: '', note: '' }); }} className="py-2 text-[14px] font-medium text-[#13302a] underline">Send to someone else</button>
             </div>
           </>
         )}
 
         {rec && (
           <>
-            {n > 1 && <div className="text-[12px] font-bold uppercase tracking-[0.15em] text-[#a8703f]">Payment {at - 2} of {n}</div>}
+            {n > 1 && <div className="text-[12px] font-bold uppercase tracking-[0.15em] text-[#a8703f]">Payment {at - FIRST + 1} of {n}</div>}
             <h2 className={`${q} ${n > 1 ? 'mt-2' : ''}`}>Find the receipt for {rec.paid != null ? <>the <span className="whitespace-nowrap">{usd(rec.paid)}</span> payment</> : 'this payment'}{rec.year ? ` from ${rec.year}` : ''}.</h2>
-            <p className="mt-2 text-[14px] text-[#6b756f]">Record <b className="font-mono text-[#13302a]">{rec.summons}</b>{rec.property ? <> · {rec.property}</> : null}{rec.credit != null ? <> · you’re owed {usd(rec.credit)} back</> : null}</p>
+            <p className="mt-2 text-[14px] text-[#6b756f]">Violation <b className="font-mono text-[#13302a]">{rec.summons}</b>{rec.property ? <> · {rec.property}</> : null}{rec.credit != null ? <> · {helper ? 'owed' : 'you’re owed'} {usd(rec.credit)} back</> : null}</p>
 
             <div className="mt-5 border-l-4 border-[#a8703f] bg-[#fbf6ef] px-4 py-3">
-              <div className="text-[15px] font-semibold text-[#13302a]">{WHERE[(method || 'unsure') as Method].t.replace('{n}', rec.summons)}</div>
-              <p className="mt-1 text-[14px] text-[#4a5550]">{WHERE[(method || 'unsure') as Method].d.replace('{n}', rec.summons)}</p>
+              <div className="text-[15px] font-semibold text-[#13302a]">Search your email for “CityPay” or “{rec.summons}”</div>
+              <p className="mt-1 text-[14px] text-[#4a5550]">It’s an email from noreply@finance.nyc.gov titled “Payment Receipt from NYC CityPay.” Check archived and spam folders too. No email? A bank or card statement page showing the charge also works.</p>
               <details className="mt-2">
                 <summary className="cursor-pointer text-[13px] font-medium text-[#13302a] underline">See what it looks like</summary>
                 <div className="mt-3"><PaymentExamples violation={rec.summons} respondent={view.respondent} paid={rec.paid} /></div>
@@ -166,7 +190,7 @@ export default function ReceiptWizard({ view, code, zip, onView, onDone }: {
                 <button type="button" disabled={busy} onClick={() => act(rec.summons, { cantFind: true })} className={choice(rec.cantFind)}>
                   <span>I can’t find it right now</span>
                 </button>
-                <p className="text-[13px] font-medium text-[#8a4b12]">The agency will not refund this payment without proof of payment. If you skip it, {rec.credit != null ? `your ${usd(rec.credit)}` : 'this refund'} waits until you add it.</p>
+                <p className="text-[13px] font-medium text-[#8a4b12]">The agency will not refund this payment without proof of payment. If you skip it, {rec.credit != null ? `the ${usd(rec.credit)}` : 'this refund'} waits until it’s added.</p>
               </div>
             )}
           </>
@@ -182,12 +206,12 @@ export default function ReceiptWizard({ view, code, zip, onView, onDone }: {
                     <div className="text-[15px] font-medium text-[#13302a]">{r.paid != null ? usd(r.paid) : `Payment ${i + 1}`}{r.year ? <span className="font-normal text-[#6b756f]"> · {r.year}</span> : null}</div>
                     <div className={`break-words text-[13px] ${r.proof ? 'text-green-800' : 'font-medium text-[#8a4b12]'}`}>{r.proof ? `✓ ${r.proof.fileName}` : 'Receipt still needed. No refund for this payment without it.'}</div>
                   </div>
-                  <button type="button" onClick={() => go(3 + i)} className="shrink-0 py-1 text-[13px] font-medium text-[#13302a] underline">{r.proof ? 'Change' : 'Add'}</button>
+                  <button type="button" onClick={() => go(FIRST + i)} className="shrink-0 py-1 text-[13px] font-medium text-[#13302a] underline">{r.proof ? 'Change' : 'Add'}</button>
                 </li>
               ))}
             </ul>
-            {records.some((r) => !r.proof) && <p className="mt-3 text-[13px] text-[#6b756f]">The agency only refunds payments it has proof for. You can continue now, but each payment without a receipt is on hold until you add it from this page.</p>}
-            <button type="button" disabled={busy} onClick={finish} className={`mt-7 ${primary}`}>{busy ? 'Saving…' : 'Continue to step 3'}</button>
+            {records.some((r) => !r.proof) && <p className="mt-3 text-[13px] text-[#6b756f]">The agency only refunds payments it has proof for. You can continue now, but each payment without a receipt is on hold until it’s added from this page.</p>}
+            <button type="button" disabled={busy} onClick={finish} className={`mt-7 ${primary}`}>{busy ? 'Saving…' : helper ? 'Done' : 'Continue to step 3'}</button>
           </>
         )}
 

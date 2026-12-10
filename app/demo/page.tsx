@@ -73,6 +73,7 @@ function handle(path: string, method: string, b: any): [number, any] {
     if (!b.certify) return [400, { error: 'Please confirm the certification.' }];
     s.rr = true; s.status = 'info_submitted'; return [200, view()];
   }
+  if (path === 'handoff') return /@/.test(String(b.email || '')) ? [200, { ok: true }] : [400, { error: 'That email address doesn’t look right.' }];
   if (path === 'forward-address') { s.addr = true; return [200, view()]; }
   return [404, { error: 'Not part of the demo.' }];
 }

@@ -52,7 +52,21 @@ export default function ClaimPage({ params }: { params: Promise<{ code: string }
     setBusy(false);
   }
 
+  const [helper, setHelper] = useState(false);
   useEffect(() => {
+    // Opened from the owner's "send to whoever pays the bills" email: the link carries a key instead of the ZIP.
+    const k = new URLSearchParams(window.location.search).get('k');
+    if (k) {
+      setHelper(true);
+      fetch(`/api/claim/${encodeURIComponent(code)}?k=${encodeURIComponent(k)}`).then(async (r) => {
+        const j = await r.json();
+        if (r.ok && j.zip != null) {
+          try { sessionStorage.setItem(`claim_zip_${code}`, j.zip); } catch {}
+          setZip(j.zip); setView(j);
+        } else { setErr('This link has expired. Ask the owner to send it again, or email claims@whitmorekane.com.'); }
+      }).catch(() => setErr('We could not reach the server. Check your connection and try again.'));
+      return;
+    }
     let z = '';
     try { z = sessionStorage.getItem(`claim_zip_${code}`) || ''; } catch {}
     setZip(z);
@@ -92,13 +106,20 @@ export default function ClaimPage({ params }: { params: Promise<{ code: string }
             </div>
           </form>
         )}
-        {!view && !needZip && <div className={card}>Loading your claim…</div>}
+        {!view && !needZip && !err && <div className={card}>Loading your claim…</div>}
+        {!view && !needZip && err && <div className={card}><p className="text-[14px] text-red-700">{err}</p></div>}
         {/* Step 2 is a focused one-question flow, so the claim summary card steps aside for it. */}
-        {view && step !== 2 && <Summary view={view} />}
+        {view && step !== 2 && !helper && <Summary view={view} />}
         {step === 1 && <AuthorizeStep view={view!} code={code} zip={zip} onDone={setView} />}
-        {step === 2 && <DetailsStep view={view!} code={code} zip={zip} onDone={setView} onView={setView} />}
-        {step === 3 && <RefundRequestStep code={code} zip={zip} agency={view!.agency} count={view!.details?.summons.length || 1} onDone={setView} />}
-        {step === 4 && <Track view={view!} code={code} zip={zip} onDone={setView} />}
+        {step === 2 && <DetailsStep view={view!} code={code} zip={zip} helper={helper} onDone={setView} onView={setView} />}
+        {helper && step >= 3 && (
+          <div className={card}>
+            <h2 className="text-[22px] font-medium text-[#13302a]">Thank you. The receipts are in.</h2>
+            <p className="mt-2 text-[14px] text-[#4a5550]">We’ve let {view?.respondent} know, and they’ll sign the last form. There’s nothing else you need to do.</p>
+          </div>
+        )}
+        {!helper && step === 3 && <RefundRequestStep code={code} zip={zip} agency={view!.agency} count={view!.details?.summons.length || 1} onDone={setView} />}
+        {!helper && step === 4 && <Track view={view!} code={code} zip={zip} onDone={setView} />}
         <p className="text-center text-[13px] text-[#6b756f]">
           Questions? Email <a className="underline" href={`mailto:claims@whitmorekane.com?subject=Claim%20${code}`}>claims@whitmorekane.com</a> with your claim code.
         </p>
@@ -243,8 +264,8 @@ function AuthorizeStep({ view, code, zip, onDone }: { view: View; code: string; 
   );
 }
 
-function DetailsStep({ view, code, zip, onDone, onView }: { view: View; code: string; zip: string; onDone: (v: View) => void; onView: (v: View) => void }) {
-  return <ReceiptWizard view={view} code={code} zip={zip} onDone={onDone} onView={onView} />;
+function DetailsStep({ view, code, zip, helper, onDone, onView }: { view: View; code: string; zip: string; helper: boolean; onDone: (v: View) => void; onView: (v: View) => void }) {
+  return <ReceiptWizard view={view} code={code} zip={zip} helper={helper} onDone={onDone} onView={onView} />;
 }
 
 function RefundRequestStep({ code, zip, agency, count, onDone }: { code: string; zip: string; agency: string; count: number; onDone: (v: View) => void }) {
