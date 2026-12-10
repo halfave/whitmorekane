@@ -190,7 +190,7 @@ export async function agreementPdf(p: {
     ['Claim', p.claimCode],
     ['Signer', `${safe(p.signerName)}${p.signerTitle ? `, ${safe(p.signerTitle)}` : ''}`],
     ['Signer email', p.signerEmail],
-    ['Email verified', p.emailVerifiedAt ? `By one-time code, ${et(p.emailVerifiedAt)}` : 'Not recorded'],
+    ['Email verified', p.emailVerifiedAt ? `By one-time code, ${et(p.emailVerifiedAt)}` : 'To be confirmed by the signer from the emailed copy'],
     ['Signed', et(p.signedAt)],
     ['IP address', p.ip || 'unknown'],
     ['Browser', safe((p.userAgent || 'unknown').slice(0, 160))],

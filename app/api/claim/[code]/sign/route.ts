@@ -5,6 +5,7 @@ import { ESIGN_VERSION } from '@/lib/esign';
 import { agreementPdf } from '@/lib/agreementPdf';
 import { sendMail } from '@/lib/mail';
 import { alertStaff } from '@/lib/alert';
+import { confirmToken } from '@/lib/confirm';
 
 export async function POST(req: NextRequest, { params }: { params: Promise<{ code: string }> }) {
   const { code } = await params;
@@ -19,12 +20,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ cod
   if (!name || !email || !b.accept || !b.esignConsent) return NextResponse.json({ error: 'Name, email and both confirmations are required.' }, { status: 400 });
   if (!png.startsWith('data:image/png;base64,') || png.length > 300_000) return NextResponse.json({ error: 'Please draw your signature.' }, { status: 400 });
 
-  // The email must have been confirmed with a one-time code in the last hour.
-  const { data: v } = await admin.from('email_codes').select('verified_at').eq('claim_id', claim.id).eq('email', email)
-    .not('verified_at', 'is', null).gte('verified_at', new Date(Date.now() - 3600_000).toISOString())
-    .order('verified_at', { ascending: false }).limit(1);
-  const verifiedAt = v?.[0]?.verified_at;
-  if (!verifiedAt) return NextResponse.json({ error: 'Please confirm your email with the code we sent.' }, { status: 403 });
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return NextResponse.json({ error: 'Enter a valid email.' }, { status: 400 });
 
   const text = agreementText({ respondent: claim.respondent_name, amount: Number(claim.amount || 0), feePct: Number(claim.fee_pct), code: claim.claim_code });
   const hash = await sha256(text);
@@ -44,7 +40,8 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ cod
     ip, user_agent: ua,
     esign_consent_at: now.toISOString(),
     esign_disclosure_version: ESIGN_VERSION,
-    email_verified_at: verifiedAt,
+    // Confirmed afterwards, from the button in the signed-copy email.
+    email_verified_at: null,
   }).select('id, signed_at').single();
   if (error || !auth) return NextResponse.json({ error: 'Could not save your signature. Please try again.' }, { status: 500 });
 
@@ -56,7 +53,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ cod
     const bytes = await agreementPdf({
       text, signerName: name, signerTitle: b.signerTitle || null, signerEmail: email, signaturePng: png,
       signedAt: new Date(auth.signed_at || now), ip, userAgent: ua, sha256: hash, version: AGREEMENT_VERSION,
-      claimCode: claim.claim_code, esignVersion: ESIGN_VERSION, emailVerifiedAt: new Date(verifiedAt),
+      claimCode: claim.claim_code, esignVersion: ESIGN_VERSION, emailVerifiedAt: null,
     });
     const file = `Whitmore-Kane-Agreement-${claim.claim_code}.pdf`;
     const path = `${claim.id}/other/${Date.now()}-${file}`;
@@ -67,7 +64,8 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ cod
       to: email,
       subject: `Your signed agreement – claim ${claim.claim_code}`,
       heading: 'Your signed agreement',
-      text: `Hi ${name},\n\nYour signed recovery agreement for ${claim.respondent_name} is attached. Keep it for your records. There is nothing you need to do with this email.\n\nWe have six months to recover your funds, and you pay nothing unless money comes back. Questions? Email claims@whitmorekane.com with your claim code.\n\nWhitmore Kane\nclaims@whitmorekane.com`,
+      cta: { label: 'Confirm this is your email', url: `https://whitmorekane.com/confirm?c=${claim.claim_code}&a=${auth.id}&t=${confirmToken(auth.id, email)}` },
+      text: `Hi ${name},\n\nYour signed recovery agreement for ${claim.respondent_name} is attached. Keep it for your records.\n\nOne quick thing: please confirm this is your email address with the button below, so we know our updates reach you.\n\nWe have six months to recover your funds, and you pay nothing unless money comes back. Questions? Email claims@whitmorekane.com with your claim code.\n\nWhitmore Kane\nclaims@whitmorekane.com`,
       attachments: [{ filename: file, content: bytes }],
     };
     const sent = (await sendMail({ ...mail, scheduledAt: 'in 1 hour' })) || (await sendMail(mail));

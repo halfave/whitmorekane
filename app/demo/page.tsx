@@ -101,7 +101,7 @@ export default function Demo() {
       <div className="sticky top-0 z-40 border-b border-[#a8703f] bg-[#13302a] text-white">
         <div className="mx-auto max-w-5xl px-4 py-2.5">
           <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-[12px]">
-            <span><b className="tracking-[0.15em] text-[#e0b98f]">DEMO</b> · Sample data. Nothing is saved, emailed, filed or charged. Any 6-digit email code works.</span>
+            <span><b className="tracking-[0.15em] text-[#e0b98f]">DEMO</b> · Sample data. Nothing is saved, emailed, filed or charged.</span>
             <span className="flex gap-4"><a className="underline" href="/demo/sample-letter.pdf" target="_blank" rel="noreferrer">The letter</a><a className="underline" href="/demo/emails" target="_blank" rel="noreferrer">The emails</a></span>
           </div>
           <div className="mt-2 flex gap-1.5 overflow-x-auto pb-1">
