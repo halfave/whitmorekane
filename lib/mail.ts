@@ -1,9 +1,52 @@
 import 'server-only';
 
 type Att = { filename: string; content: Uint8Array | Buffer };
+type Mail = {
+  to: string;
+  subject: string;
+  text: string;            // plain-text version; also the body of the branded HTML
+  heading?: string;        // headline shown at the top of the HTML email
+  code?: string;           // one-time code, shown large
+  cta?: { label: string; url: string };
+  attachments?: Att[];
+};
+
+const SITE = 'https://whitmorekane.com';
+const ADDRESS = '160 West 66th Street, New York, NY 10023';
+const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+// Branded HTML wrapper: dark green header with the logo, copper rule, white body, quiet footer.
+// Table layout and inline styles only, so it renders the same in Gmail, Outlook and Apple Mail.
+export function brandedHtml(p: Pick<Mail, 'text' | 'heading' | 'code' | 'cta' | 'subject'>) {
+  // Drop the plain-text sign-off; the HTML footer carries it.
+  const body = p.text.replace(/\n*Whitmore Kane\nclaims@whitmorekane\.com\s*$/, '').trim();
+  const paras = body.split(/\n{2,}/).filter((t) => !(p.code && t.includes(p.code)))
+    .map((t) => `<p style="margin:0 0 16px;font:15px/1.6 Helvetica,Arial,sans-serif;color:#333333;">${esc(t).replace(/\n/g, '<br>')}</p>`).join('');
+  const code = p.code
+    ? `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:4px 0 22px;"><tr><td style="border:1px solid #e6e0d5;background:#f4efe6;padding:14px 26px;font:700 30px/1 'Courier New',Courier,monospace;letter-spacing:6px;color:#13302a;">${esc(p.code)}</td></tr></table>`
+    : '';
+  const cta = p.cta
+    ? `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:8px 0 6px;"><tr><td style="background:#a8703f;border-radius:999px;"><a href="${esc(p.cta.url)}" style="display:inline-block;padding:12px 34px;font:500 14px/1 Helvetica,Arial,sans-serif;color:#ffffff;text-decoration:none;">${esc(p.cta.label)}</a></td></tr></table>`
+    : '';
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(p.subject)}</title></head>
+<body style="margin:0;padding:0;background:#f4efe6;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f4efe6;"><tr><td align="center" style="padding:28px 12px;">
+<table role="presentation" width="600" cellpadding="0" cellspacing="0" style="width:100%;max-width:600px;background:#ffffff;border:1px solid #e6e0d5;">
+<tr><td style="background:#13302a;padding:14px 28px 10px;"><a href="${SITE}"><img src="${SITE}/email-logo.png" width="200" height="74" alt="Whitmore Kane" style="display:block;border:0;"></a></td></tr>
+<tr><td style="height:3px;background:#a8703f;font-size:0;line-height:0;">&nbsp;</td></tr>
+<tr><td style="padding:34px 36px 30px;">
+${p.heading ? `<h1 style="margin:0 0 18px;font:500 22px/1.25 Helvetica,Arial,sans-serif;text-transform:uppercase;letter-spacing:.02em;color:#13302a;">${esc(p.heading)}</h1>` : ''}
+${code}${paras}${cta}
+</td></tr>
+<tr><td style="padding:20px 36px 26px;border-top:1px solid #e6e0d5;font:12px/1.6 Helvetica,Arial,sans-serif;color:#6b756f;">
+<strong style="color:#13302a;">Whitmore Kane</strong><br>${ADDRESS}<br>
+<a href="mailto:claims@whitmorekane.com" style="color:#a8703f;">claims@whitmorekane.com</a> &nbsp;|&nbsp; <a href="${SITE}" style="color:#a8703f;">whitmorekane.com</a>
+<p style="margin:12px 0 0;font-size:11px;color:#8a938d;">Whitmore Kane is a trade name of Half Ave Company LLC. We are not a law firm and are not affiliated with the City of New York or any government agency. We will never ask for your Social Security number, bank details or any payment upfront.</p>
+</td></tr></table></td></tr></table></body></html>`;
+}
 
 // Sends through Resend. Returns true on success; never throws (email is a copy, not the record).
-export async function sendMail(p: { to: string; subject: string; text: string; attachments?: Att[] }) {
+export async function sendMail(p: Mail) {
   const key = process.env.RESEND_API_KEY;
   if (!key) return false;
   try {
@@ -16,6 +59,7 @@ export async function sendMail(p: { to: string; subject: string; text: string; a
         reply_to: 'claims@whitmorekane.com',
         subject: p.subject,
         text: p.text,
+        html: brandedHtml(p),
         attachments: (p.attachments || []).map((a) => ({ filename: a.filename, content: Buffer.from(a.content).toString('base64') })),
       }),
     });

@@ -63,6 +63,8 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ cod
         const sent = await sendMail({
           to,
           subject: `Your signed refund request – claim ${claim.claim_code}`,
+          heading: 'Your refund request is signed',
+          cta: { label: 'Check your claim status', url: 'https://whitmorekane.com/status' },
           text: `Hi ${a?.[0]?.signer_name || ''},\n\nYour signed refund request for violation ${claim.violation_number} is attached. We'll file it with the agency and keep you posted.\n\nWhitmore Kane\nclaims@whitmorekane.com`,
           attachments: [{ filename: file, content: bytes }],
         });

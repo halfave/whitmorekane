@@ -29,6 +29,8 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ cod
     const ok = await sendMail({
       to: email,
       subject: `Your Whitmore Kane code: ${otp}`,
+      heading: 'Confirm your email',
+      code: otp,
       text: `Your verification code is ${otp}\n\nEnter it on the claim page to confirm your email before signing. It expires in 15 minutes.\n\nIf you didn't request this, ignore this email.\n\nWhitmore Kane\nclaims@whitmorekane.com`,
     });
     if (!ok) return NextResponse.json({ error: 'We could not send the code. Check the email address and try again.' }, { status: 502 });
