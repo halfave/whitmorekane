@@ -70,7 +70,7 @@ export default function Tracker({ rows }: { rows: Row[] }) {
     <div className="mx-auto max-w-7xl px-4 py-8 font-[family-name:var(--font-display)] text-[#1f2a26]">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-[26px] font-medium text-[#13302a]">Refund tracker</h1>
+          <h2 className="text-[22px] font-medium text-[#13302a]">All claims</h2>
           <p className="text-sm text-[#6b7480]">{rows.length} violations · {usd(totalOwed)} owed · {usd(totalFee)} fees · {usd(totalIn)} in checks received</p>
         </div>
         <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search violation, respondent, claim #"

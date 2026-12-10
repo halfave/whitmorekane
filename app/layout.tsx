@@ -2,6 +2,7 @@ import './globals.css';
 import Link from 'next/link';
 import { Work_Sans, Cormorant_Garamond, Monsieur_La_Doulaise } from 'next/font/google';
 import Logo from '@/components/Logo';
+import Analytics from '@/components/Analytics';
 import PrivacyBanner, { PrivacyPreferencesLink } from '@/components/PrivacyBanner';
 import { FIRM } from '@/lib/agreement';
 
@@ -37,6 +38,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <div className="h-[2px] bg-gradient-to-r from-[#a8703f] via-[#e0b083] to-[#a8703f]" />
         </header>
 
+        <Analytics />
         <PrivacyBanner />
         <main>{children}</main>
 

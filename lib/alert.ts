@@ -1,12 +1,14 @@
 import 'server-only';
 import { admin } from '@/lib/server';
 import { sendMail } from '@/lib/mail';
+import { track } from '@/lib/track';
 
 const TO = process.env.STAFF_ALERT_EMAIL || 'claims@whitmorekane.com';
 const usd = (n: any) => Number(n || 0).toLocaleString('en-US', { style: 'currency', currency: 'USD' });
 
 // Emails staff when an owner does something in the portal. Never throws: an alert must not break the owner's step.
 export async function alertStaff(c: any, event: string, lines: string[] = []) {
+  await track('portal:' + event.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '').slice(0, 56), { claim: c, props: { label: event, detail: lines.filter(Boolean).join(' | ').slice(0, 500), status: c.status } });
   try {
     const count = c.summons_numbers?.length || 1;
     await sendMail({

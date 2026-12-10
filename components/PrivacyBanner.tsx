@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react';
 const KEY = 'wk_privacy_choice';
 const EVENT = 'wk-privacy-open';
 
-// Notice-only banner: the site sets no cookies and runs no ads or analytics,
+// Notice-only banner: the site sets no cookies and runs no ads or third-party analytics (first-party usage log only),
 // so there is nothing to opt in or out of. "Privacy Preferences" reopens it.
 export default function PrivacyBanner() {
   const [open, setOpen] = useState(false);
@@ -29,7 +29,7 @@ export default function PrivacyBanner() {
     <div role="dialog" aria-label="Your privacy choices" className="border-b border-[#e6e0d5] bg-[#fbf9f5]">
       <div className="mx-auto flex max-w-[1170px] flex-col gap-2 px-[15px] py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
         <div className="text-[12px] leading-relaxed text-[#4a5550]">
-          <b className="text-[#13302a]">Your privacy.</b> No cookies, advertising or tracking, and we never sell your information. When you sign a document,
+          <b className="text-[#13302a]">Your privacy.</b> No cookies, ads or third-party trackers, and we never sell your information. We keep our own record of how the site is used, never what you type. When you sign a document,
           we record your IP address and browser to verify your signature. <Link href="/privacy" className="text-[#a8703f] underline">Privacy Policy</Link>
         </div>
         <button onClick={close} className="h-[32px] shrink-0 self-start rounded-full border border-[#13302a] px-5 text-[13px] font-medium text-[#13302a] sm:self-auto">

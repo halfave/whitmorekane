@@ -29,3 +29,32 @@ export async function saveDetails(id: string, v: Record<string, string>) {
   revalidatePath('/sushi');
   return error ? { error: error.message } : { ok: true };
 }
+
+const num = (v: FormDataEntryValue | null) => Number(String(v || '').replace(/[$,\s]/g, ''));
+
+export async function addExpense(f: FormData) {
+  if (!(await isAdmin())) return;
+  const amount = num(f.get('amount'));
+  const vendor = String(f.get('vendor') || '').trim().slice(0, 80);
+  if (!vendor || !Number.isFinite(amount) || amount === 0) return;
+  await admin.from('expenses').insert({
+    spent_on: String(f.get('spent_on') || '') || new Date().toISOString().slice(0, 10),
+    vendor, category: String(f.get('category') || 'Other').slice(0, 40),
+    description: String(f.get('description') || '').trim().slice(0, 300) || null,
+    amount, is_estimate: f.get('is_estimate') === 'on',
+  });
+  revalidatePath('/sushi');
+}
+
+export async function deleteExpense(f: FormData) {
+  if (!(await isAdmin())) return;
+  await admin.from('expenses').delete().eq('id', String(f.get('id')));
+  revalidatePath('/sushi');
+}
+
+export async function confirmExpense(f: FormData) {
+  if (!(await isAdmin())) return;
+  const amount = num(f.get('amount'));
+  await admin.from('expenses').update({ is_estimate: false, ...(Number.isFinite(amount) && amount ? { amount } : {}) }).eq('id', String(f.get('id')));
+  revalidatePath('/sushi');
+}
