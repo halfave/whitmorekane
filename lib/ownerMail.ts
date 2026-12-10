@@ -38,3 +38,22 @@ export async function ownerStatusMail(claimId: string, status: string, prev?: st
     await sendMail({ to, subject: m.subject, heading: m.heading, cta: { label: m.cta, url }, text: `${hi}\n\n${m.body}\n\n${sign}` });
   } catch { /* best-effort */ }
 }
+
+// Emails the owner when the fee payment link is added after their check has already arrived.
+export async function ownerPayLinkMail(claimId: string) {
+  try {
+    const [{ data: c }, { data: a }] = await Promise.all([
+      admin.from('claims').select('*').eq('id', claimId).single(),
+      admin.from('authorizations').select('signer_name,signer_email').eq('claim_id', claimId).order('signed_at', { ascending: false }).limit(1),
+    ]);
+    const to = a?.[0]?.signer_email;
+    if (!c || !to || !c.claim_code || !c.fee_payment_url) return;
+    await sendMail({
+      to,
+      subject: `Your payment link is ready – claim ${c.claim_code}`,
+      heading: 'Your payment link is ready',
+      cta: { label: 'Open your claim', url: `https://whitmorekane.com/claim/${c.claim_code}` },
+      text: `${`Hi ${a?.[0]?.signer_name || ''},`.replace(' ,', ',')}\n\nYour secure payment link is now in your claim. Open it to see your check and pay our ${Number(c.fee_pct)}% fee by bank transfer. We mail your check uncashed by tracked mail the same business day your payment is confirmed.\n\nYou will need your claim code (${c.claim_code}) and ZIP code.\n\nWhitmore Kane\nclaims@whitmorekane.com`,
+    });
+  } catch { /* best-effort */ }
+}

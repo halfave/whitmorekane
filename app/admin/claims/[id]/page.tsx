@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
 import { admin, BUCKET } from '@/lib/server';
-import { ownerStatusMail } from '@/lib/ownerMail';
+import { ownerStatusMail, ownerPayLinkMail } from '@/lib/ownerMail';
 import { requireAdmin } from '@/lib/admin';
 
 export const dynamic = 'force-dynamic';
@@ -25,11 +25,17 @@ async function updateClaim(f: FormData) {
   await requireAdmin();
   const id = String(f.get('id'));
   const status = String(f.get('status'));
-  const patch: any = { status, admin_notes: String(f.get('admin_notes') || '') || null, fee_payment_url: String(f.get('fee_payment_url') || '').trim() || null };
-  const { data: before } = await admin.from('claims').select('status,filed_at').eq('id', id).single();
+  // Only a real https link is saved, so a typo can never become the owner's Pay button.
+  const link = String(f.get('fee_payment_url') || '').trim();
+  const patch: any = { status, admin_notes: String(f.get('admin_notes') || '') || null, fee_payment_url: /^https:\/\/\S+$/.test(link) ? link : null };
+  const { data: before } = await admin.from('claims').select('status,filed_at,fee_payment_url,check_received_on,check_forwarded_on').eq('id', id).single();
   if (status === 'filed' && !before?.filed_at) patch.filed_at = new Date().toISOString();
+  const today = new Date().toLocaleDateString('en-CA', { timeZone: 'America/New_York' });
+  if (status === 'paid' && !before?.check_received_on) patch.check_received_on = today;
+  if (status === 'closed' && before?.status === 'paid' && !before?.check_forwarded_on) patch.check_forwarded_on = today;
   await admin.from('claims').update(patch).eq('id', id);
   await ownerStatusMail(id, status, before?.status);
+  if (status === 'paid' && before?.status === 'paid' && patch.fee_payment_url && patch.fee_payment_url !== before?.fee_payment_url) await ownerPayLinkMail(id);
   revalidatePath(`/admin/claims/${id}`);
 }
 
