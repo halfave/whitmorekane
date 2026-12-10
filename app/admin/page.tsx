@@ -79,7 +79,7 @@ export default async function AdminHome({ searchParams }: { searchParams: Promis
       <div className="overflow-x-auto rounded-lg border border-[#e3e0d8] bg-white">
         <table className="w-full text-sm">
           <thead className="bg-[#f1efe9] text-left text-xs text-[#6b7480]">
-            <tr><th className="p-3">Violation</th><th className="p-3">Owner</th><th className="p-3">Code</th><th className="p-3 text-right">Credit</th><th className="p-3">Status</th><th className="p-3 text-right">Refunded</th><th className="p-3 text-right">Fee paid</th></tr>
+            <tr><th className="p-3">Violation</th><th className="p-3">Owner</th><th className="p-3">Code</th><th className="p-3">ZIP</th><th className="p-3 text-right">Credit</th><th className="p-3">Status</th><th className="p-3 text-right">Refunded</th><th className="p-3 text-right">Fee paid</th></tr>
           </thead>
           <tbody>
             {(claims || []).map((c: any) => {
@@ -89,6 +89,7 @@ export default async function AdminHome({ searchParams }: { searchParams: Promis
                   <td className="p-3"><Link className="underline" href={`/admin/claims/${c.id}`}>{c.violation_number || c.summons_numbers?.join(', ')}</Link></td>
                   <td className="p-3">{c.respondent_name}</td>
                   <td className="p-3 font-mono">{c.claim_code || '—'}</td>
+                  <td className="p-3 font-mono">{c.respondent_zip || '—'}</td>
                   <td className="p-3 text-right">{usd(c.amount)}</td>
                   <td className="p-3">{c.status.replace('_', ' ')}</td>
                   <td className="p-3 text-right">{usd(l.refunded)}</td>
