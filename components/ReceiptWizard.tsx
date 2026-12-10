@@ -9,9 +9,9 @@ const post = (url: string, body: object) => fetch(url, { method: 'POST', headers
 
 type Method = 'online' | 'check' | 'unsure';
 const WHERE: Record<Method, { t: string; d: string }> = {
-  online: { t: 'Search your email for “CityPay”', d: 'The City emails a receipt when a fine is paid online. No email? A bank or card statement page showing the charge works too (look for “NYC ECB”, “NYC DOF” or “CityPay”).' },
+  online: { t: 'Search your email for “CityPay” or “{n}”', d: 'The City emails a receipt when a fine is paid online. No email? A bank or card statement page showing the charge works too (look for “NYC ECB”, “NYC DOF” or “CityPay”).' },
   check: { t: 'Find the cancelled check', d: 'Your bank’s website keeps images of cleared checks. A photo or download of the front and back is what we need.' },
-  unsure: { t: 'Try these, in order', d: 'Search your email for “CityPay”. Then check bank or card statements for “NYC ECB”, “NYC DOF” or “CityPay”. If it was paid by check, your bank’s website has an image of it.' },
+  unsure: { t: 'Try these, in order', d: 'Search your email for “CityPay” or “{n}”. Then check bank or card statements for “NYC ECB”, “NYC DOF” or “CityPay”. If it was paid by check, your bank’s website has an image of it.' },
 };
 
 // Step 2 as one question per screen: who paid, how, then one screen per payment, then a short review.
@@ -134,8 +134,8 @@ export default function ReceiptWizard({ view, code, zip, onView, onDone }: {
             <p className="mt-2 text-[14px] text-[#6b756f]">Record <b className="font-mono text-[#13302a]">{rec.summons}</b>{rec.property ? <> · {rec.property}</> : null}{rec.credit != null ? <> · you’re owed {usd(rec.credit)} back</> : null}</p>
 
             <div className="mt-5 border-l-4 border-[#a8703f] bg-[#fbf6ef] px-4 py-3">
-              <div className="text-[15px] font-semibold text-[#13302a]">{WHERE[(method || 'unsure') as Method].t}</div>
-              <p className="mt-1 text-[14px] text-[#4a5550]">{WHERE[(method || 'unsure') as Method].d}</p>
+              <div className="text-[15px] font-semibold text-[#13302a]">{WHERE[(method || 'unsure') as Method].t.replace('{n}', rec.summons)}</div>
+              <p className="mt-1 text-[14px] text-[#4a5550]">{WHERE[(method || 'unsure') as Method].d.replace('{n}', rec.summons)}</p>
               <details className="mt-2">
                 <summary className="cursor-pointer text-[13px] font-medium text-[#13302a] underline">See what it looks like</summary>
                 <div className="mt-3"><PaymentExamples violation={rec.summons} respondent={view.respondent} paid={rec.paid} /></div>
@@ -166,7 +166,6 @@ export default function ReceiptWizard({ view, code, zip, onView, onDone }: {
                 <button type="button" disabled={busy} onClick={() => act(rec.summons, { cantFind: true })} className={choice(rec.cantFind)}>
                   <span>I can’t find it right now</span>
                 </button>
-                <p className="text-[13px] text-[#6b756f]">A PDF or a phone photo is fine. It only needs to show the amount and the date paid.</p>
                 <p className="text-[13px] font-medium text-[#8a4b12]">The agency will not refund this payment without proof of payment. If you skip it, {rec.credit != null ? `your ${usd(rec.credit)}` : 'this refund'} waits until you add it.</p>
               </div>
             )}
