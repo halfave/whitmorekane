@@ -8,6 +8,7 @@ import PaymentExamples from '@/components/PaymentExamples';
 import FindReceipt from '@/components/FindReceipt';
 import AddressLookup from '@/components/AddressLookup';
 import ProofList, { type ProofRecord } from '@/components/ProofList';
+import ReceiptWizard from '@/components/ReceiptWizard';
 
 type View = {
   code: string; respondent: string; amount: number; agency: string; feePct: number; status: string;
@@ -242,68 +243,7 @@ function AuthorizeStep({ view, code, zip, onDone }: { view: View; code: string; 
 }
 
 function DetailsStep({ view, code, zip, onDone, onView }: { view: View; code: string; zip: string; onDone: (v: View) => void; onView: (v: View) => void }) {
-  const records = view.records || [];
-  const many = records.length > 1;
-  const [f, setF] = useState({ entityName: view.respondent, paidBy: 'yes', payerName: '', payUnknown: false });
-  const [err, setErr] = useState(''); const [busy, setBusy] = useState(false);
-  const set = (k: string) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => setF({ ...f, [k]: e.target.value });
-  const uploaded = records.filter((r) => r.proof).length;
-
-  async function submit(e: React.FormEvent) {
-    e.preventDefault(); setBusy(true); setErr('');
-    const r = await post(`/api/claim/${code}/info`, { ...f, zip });
-    const j = await r.json(); setBusy(false);
-    r.ok ? onDone(j) : setErr(j.error);
-  }
-
-  return (
-    <form onSubmit={submit} className={card}>
-      <h2 className="text-[22px] font-medium uppercase text-[#13302a]">Step 2 · Upload your old receipt{many ? 's' : ''}</h2>
-      <p className="mt-2 text-[14px] text-[#4a5550]">
-        {many
-          ? `You are owed these refunds because you overpaid on ${records.length} payments. To submit your claim, we need your proof of payment for each one. One receipt can cover several.`
-          : 'You are owed this refund because you overpaid. To submit your claim, we need your proof of that payment.'}
-      </p>
-
-      <div className="mt-6"><FindReceipt many={many} /></div>
-
-      <details className="group mt-4 border border-[#ddd5c7] bg-[#fbf9f5]">
-        <summary className="cursor-pointer list-none px-4 py-3 text-[14px] font-medium text-[#13302a]">
-          <span className="mr-2 inline-block transition group-open:rotate-90">›</span>See what each one looks like
-        </summary>
-        <div className="px-4 pb-4">
-          <PaymentExamples violation={records[0]?.summons || view.details?.summons?.[0]} respondent={view.respondent} paid={records[0]?.paid ?? view.details?.paid} />
-        </div>
-      </details>
-
-      <div className="mt-8 border-t border-[#e6e0d5] pt-6">
-        <h3 className="text-[18px] font-semibold text-[#13302a]">{many ? 'Upload a receipt for each payment' : 'Upload your receipt'}</h3>
-        <div className={`mt-4 ${f.payUnknown ? 'pointer-events-none opacity-50' : ''}`}>
-          <ProofList records={records} code={code} zip={zip} onView={onView} />
-        </div>
-        <label className="mt-5 flex items-start gap-2 text-[14px]">
-          <input type="checkbox" checked={f.payUnknown} onChange={(e) => setF({ ...f, payUnknown: e.target.checked })} className="mt-1 accent-[#13302a]" />
-          <span>I can’t find {many ? 'any of them' : 'it'}. Please request the payment record{many ? 's' : ''} from the agency for me. This can add a few weeks.</span>
-        </label>
-      </div>
-
-      <div className="mt-8 grid gap-4 border-t border-[#e6e0d5] pt-6 sm:grid-cols-2">
-        <label className={`${label} sm:col-span-2`}>Owner or company name<input required className={input} value={f.entityName} onChange={set('entityName')} /></label>
-        <label className={label}>Who made the original payment{many ? 's' : ''}?
-          <select className={input} value={f.paidBy} onChange={set('paidBy')}>
-            <option value="yes">The owner above</option><option value="no">Someone else (agent, contractor…)</option><option value="unsure">Not sure</option>
-          </select>
-        </label>
-        {f.paidBy !== 'yes' && <label className={label}>Who paid, if known<input className={input} value={f.payerName} onChange={set('payerName')} /></label>}
-      </div>
-
-      {err && <p className="mt-4 text-[14px] text-red-700">{err}</p>}
-      <div className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-2">
-        <button disabled={busy} className={btn}>{busy ? 'Saving…' : 'Continue to step 3'}</button>
-        {many && uploaded > 0 && uploaded < records.length && !f.payUnknown && <span className="text-[13px] text-[#6b756f]">You can continue now and add the other receipts later.</span>}
-      </div>
-    </form>
-  );
+  return <ReceiptWizard view={view} code={code} zip={zip} onDone={onDone} onView={onView} />;
 }
 
 function RefundRequestStep({ code, zip, agency, count, onDone }: { code: string; zip: string; agency: string; count: number; onDone: (v: View) => void }) {

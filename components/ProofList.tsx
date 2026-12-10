@@ -55,7 +55,7 @@ export default function ProofList({ records, code, zip, onView }: { records: Pro
         <div className="mb-4 border border-[#e6e0d5] bg-[#fbf9f5] p-4">
           <div className="flex items-baseline justify-between gap-3">
             <div className="text-[15px] font-semibold text-[#13302a]">{done} of {records.length} receipts uploaded</div>
-            <div className="text-[12px] text-[#6b756f]">{done === records.length ? 'All done' : `${records.length - done - asked} still needed${asked ? ` · ${asked} we’ll request for you` : ''}`}</div>
+            <div className="text-[12px] text-[#6b756f]">{done === records.length ? 'All done' : `${records.length - done - asked} still needed${asked ? ` · ${asked} skipped for now` : ''}`}</div>
           </div>
           <div className="mt-2 h-2 overflow-hidden rounded-full bg-[#e6e0d5]"><div className="h-full bg-[#a8703f] transition-all" style={{ width: `${(done / records.length) * 100}%` }} /></div>
           <p className="mt-3 text-[13px] text-[#4a5550]">
@@ -82,8 +82,8 @@ export default function ProofList({ records, code, zip, onView }: { records: Pro
                     {r.credit != null && <div className="mt-0.5 text-[12px] text-[#6b756f]">You’re owed {usd(r.credit)} back on this one.</div>}
                   </div>
                 </div>
-                <span className={`shrink-0 rounded-full px-3 py-1 text-[11px] font-bold uppercase tracking-[0.1em] ${ok ? 'bg-green-700 text-white' : r.cantFind ? 'bg-[#e6e0d5] text-[#4a5550]' : 'bg-[#a8703f] text-white'}`}>
-                  {ok ? 'Uploaded' : r.cantFind ? 'We’ll request it' : 'Receipt needed'}
+                <span className={`shrink-0 rounded-full px-3 py-1 text-[11px] font-bold uppercase tracking-[0.1em] ${ok ? 'bg-green-700 text-white' : 'bg-[#a8703f] text-white'}`}>
+                  {ok ? 'Uploaded' : 'Receipt needed'}
                 </span>
               </div>
 
@@ -100,7 +100,7 @@ export default function ProofList({ records, code, zip, onView }: { records: Pro
                 {!ok && (
                   <label className="flex items-center gap-2 text-[13px] text-[#4a5550]">
                     <input type="checkbox" checked={r.cantFind} disabled={wait} onChange={(e) => act(r.summons, { cantFind: e.target.checked })} className="accent-[#13302a]" />
-                    I can’t find this one
+                    I can’t find it right now
                   </label>
                 )}
               </div>
@@ -118,7 +118,7 @@ export default function ProofList({ records, code, zip, onView }: { records: Pro
           );
         })}
       </ol>
-      <p className="mt-3 text-[12px] text-[#6b756f]">PDF or a phone photo. For a check, include the front and back. You can come back with your claim code and add the rest later.</p>
+      <p className="mt-3 text-[12px] text-[#6b756f]">PDF or a phone photo. For a check, include the front and back. The agency will not refund a payment without proof of it, so add any missing receipts here as soon as you find them.</p>
     </div>
   );
 }
