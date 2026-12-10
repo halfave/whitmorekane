@@ -273,20 +273,21 @@ function RefundRequestStep({ code, zip, agency, count, onDone }: { code: string;
   type F = { requestorName: string; phone: string | null; email: string; mailingAddress: string; respondent: string; summons: string[]; reason: string; agency: string };
   const [f, setF] = useState<F | null>(null);
   const [sig, setSig] = useState('');
+  const [phone, setPhone] = useState('');
   const [certify, setCertify] = useState(false);
   const [err, setErr] = useState(''); const [busy, setBusy] = useState(false);
   const today = new Date().toLocaleDateString('en-US', { month: '2-digit', day: '2-digit', year: 'numeric', timeZone: 'America/New_York' });
 
   useEffect(() => {
     fetch(`/api/claim/${code}/refund-request?fields=1&zip=${encodeURIComponent(zip)}`).then(async (r) => {
-      const j = await r.json(); r.ok ? setF(j) : setErr(j.error || 'Could not load the form.');
+      const j = await r.json(); if (r.ok) { setF(j); setPhone(j.phone || ''); } else setErr(j.error || 'Could not load the form.');
     }).catch(() => setErr('We could not reach the server. Try again.'));
   }, [code, zip]);
 
   async function sign() {
     if (!sig) return setErr('Please sign in the box.');
     setBusy(true); setErr('');
-    const r = await post(`/api/claim/${code}/refund-request`, { certify, signaturePng: sig, zip });
+    const r = await post(`/api/claim/${code}/refund-request`, { certify, signaturePng: sig, phone, zip });
     const j = await r.json(); setBusy(false);
     r.ok ? onDone(j) : setErr(j.error);
   }
@@ -312,7 +313,7 @@ function RefundRequestStep({ code, zip, agency, count, onDone }: { code: string;
           </div>
           <dl className="px-5 pb-2 pt-1">
             {row('Requested by', f.requestorName)}
-            {row('Phone', f.phone)}
+            {row('Phone', <input type="tel" inputMode="tel" autoComplete="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="Best number if the agency has a question" className="w-full border-b border-[#cfc8bc] bg-transparent py-1 text-[15px] font-medium outline-none focus:border-[#a8703f]" />)}
             {row('Email', f.email)}
             {row('Mail the refund check to', f.mailingAddress)}
             {row('Respondent', f.respondent)}

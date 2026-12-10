@@ -53,6 +53,9 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ cod
   if (!count) return NextResponse.json({ error: 'Complete your information first.' }, { status: 400 });
 
   if (!claim.refund_request_signed_at) {
+    // The phone number on the agency form, entered on this step.
+    const phone = String(b.phone || '').replace(/[^\d()+\-. ]/g, '').trim().slice(0, 25);
+    if (phone) await admin.from('claimant_info').update({ phone }).eq('claim_id', claim.id);
     const { data: a } = await admin.from('authorizations').select('signer_name,signer_email').eq('claim_id', claim.id).order('signed_at', { ascending: false }).limit(1);
     const patch: any = {
       refund_request_signed_at: new Date().toISOString(),
