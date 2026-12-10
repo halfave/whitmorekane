@@ -14,12 +14,12 @@ export function ownerStatusTemplates(c: any): Record<string, { subject: string; 
       },
       paid: {
         subject: `Your check has arrived – claim ${c.claim_code}`, heading: 'Your check has arrived',
-        body: `Good news. We received and verified the agency's check${c.check_amount ? ` for ${usd(c.check_amount)}` : ''}, made out to ${c.respondent_name}.\n\nOpen your claim to see the check, confirm where to mail it and pay our ${Number(c.fee_pct)}% fee by check or ACH. We mail your check uncashed by tracked mail the business day your payment clears.\n\nYou will need your claim code (${c.claim_code}) and ZIP code.`,
+        body: `Good news. We received and verified the agency's check${c.check_amount ? ` for ${usd(c.check_amount)}` : ''}, made out to ${c.respondent_name}.\n\nOpen your claim to see the check, confirm where to mail it and pay our ${Number(c.fee_pct)}% fee by check or ACH. We mail your check uncashed by certified mail the business day your payment clears.\n\nYou will need your claim code (${c.claim_code}) and ZIP code.`,
         cta: 'See your check',
       },
       closed: {
         subject: `Your check is in the mail – claim ${c.claim_code}`, heading: 'Your check is on its way',
-        body: `We mailed your check today, uncashed, by tracked mail. Thank you for working with us.\n\nIf it has not arrived within 7 business days, reply to this email with your claim code.`,
+        body: `We mailed your check today, uncashed, by certified mail. Thank you for working with us.\n\nIf it has not arrived within 7 business days, reply to this email with your claim code.`,
         cta: 'View your claim',
       },
     };
@@ -59,7 +59,7 @@ export async function ownerPayLinkMail(claimId: string) {
       subject: `You can now pay online – claim ${c.claim_code}`,
       heading: 'You can now pay online',
       cta: { label: 'Open your claim', url: `https://whitmorekane.com/claim/${c.claim_code}` },
-      text: `${`Hi ${a?.[0]?.signer_name || ''},`.replace(' ,', ',')}\n\nA secure payment link is now in your claim. Open it to see your check and pay our ${Number(c.fee_pct)}% fee online by bank transfer instead of mailing a check. We mail your check uncashed by tracked mail the business day your payment clears.\n\nYou will need your claim code (${c.claim_code}) and ZIP code.\n\nWhitmore Kane\nclaims@whitmorekane.com`,
+      text: `${`Hi ${a?.[0]?.signer_name || ''},`.replace(' ,', ',')}\n\nA secure payment link is now in your claim. Open it to see your check and pay our ${Number(c.fee_pct)}% fee online by bank transfer instead of mailing a check. We mail your check uncashed by certified mail the business day your payment clears.\n\nYou will need your claim code (${c.claim_code}) and ZIP code.\n\nWhitmore Kane\nclaims@whitmorekane.com`,
     });
   } catch { /* best-effort */ }
 }

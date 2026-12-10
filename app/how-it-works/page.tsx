@@ -20,7 +20,7 @@ const CHECK = [
   ['Made out to you', 'The agency writes the check to you or your company, never to us. Only you can deposit it.'],
   ['Mailed to us to verify', 'As your agent we receive it, confirm the amount and payee, and keep it uncashed.'],
   ['You see it first', 'An image of the check appears in your portal before you pay us anything.'],
-  ['Sent to you by tracked mail', 'Once our fee is paid, the original check goes to the address you choose, the business day your payment clears.'],
+  ['Sent to you by certified mail', 'Once our fee is paid, the original check goes to the address you choose, the business day your payment clears.'],
 ];
 
 const WHY = [

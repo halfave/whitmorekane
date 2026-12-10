@@ -370,7 +370,7 @@ function Track({ view, code, zip, onDone }: { view: View; code: string; zip: str
     {mailed && (
       <div className="border-2 border-green-700/40 bg-green-50/60 p-6 sm:p-8">
         <h2 className="text-[22px] font-medium text-[#13302a]">Your check is on its way</h2>
-        <p className="mt-2 text-[14px] text-[#2b3631]">We mailed it uncashed by tracked mail{view.check?.mailedOn ? ` on ${day(view.check.mailedOn)}` : ''}. Thank you for working with us.</p>
+        <p className="mt-2 text-[14px] text-[#2b3631]">We mailed it uncashed by certified mail{view.check?.mailedOn ? ` on ${day(view.check.mailedOn)}` : ''}. Thank you for working with us.</p>
       </div>
     )}
     {!filed && (
@@ -495,7 +495,7 @@ function CheckArrived({ view, code, zip, onDone }: { view: View; code: string; z
           <span className={`${num} border-2 border-[#d6cec0] bg-white text-[#6b756f]`}>3</span>
           <div className="min-w-0 flex-1">
             <div className="text-[16px] font-semibold text-[#13302a]">We mail your check</div>
-            <p className="mt-1 text-[14px] text-[#4a5550]">Your original check goes out the same business day your payment clears, uncashed and with a tracking number. Payments that clear after 3 p.m. Eastern ship the next business day.</p>
+            <p className="mt-1 text-[14px] text-[#4a5550]">Your original check goes out the same business day your payment clears, uncashed, by USPS Certified Mail with tracking. Payments that clear after 3 p.m. Eastern ship the next business day.</p>
           </div>
         </li>
       </ol>
