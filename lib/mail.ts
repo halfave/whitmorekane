@@ -41,7 +41,7 @@ ${code}${paras}${cta}
 <tr><td style="padding:20px 36px 26px;border-top:1px solid #e6e0d5;font:12px/1.6 Helvetica,Arial,sans-serif;color:#6b756f;">
 <strong style="color:#13302a;">Whitmore Kane</strong><br>${ADDRESS}<br>
 <a href="mailto:claims@whitmorekane.com" style="color:#a8703f;">claims@whitmorekane.com</a> &nbsp;|&nbsp; <a href="${SITE}" style="color:#a8703f;">whitmorekane.com</a>
-<p style="margin:12px 0 0;font-size:11px;color:#8a938d;">Whitmore Kane is a trade name of Half Ave Company LLC. We are not a law firm and are not affiliated with the City of New York or any government agency. We will never ask for your Social Security number, bank details or any payment upfront.</p>
+<p style="margin:12px 0 0;font-size:11px;color:#8a938d;">Whitmore Kane is a trade name of Half Ave Company LLC. We are not a law firm and are not affiliated with the City of New York or any government agency. We will never ask for your Social Security number or any payment upfront.</p>
 </td></tr></table></td></tr></table></body></html>`;
 }
 
