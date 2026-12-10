@@ -1,5 +1,5 @@
 'use client';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 
 export default function ClaimForm({ inline = false, dark = false }: { inline?: boolean; dark?: boolean }) {
@@ -9,11 +9,21 @@ export default function ClaimForm({ inline = false, dark = false }: { inline?: b
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
 
+  // The QR code on the letter opens /?code=XXXX: fill the claim code in so only the ZIP is left to type.
+  useEffect(() => {
+    try {
+      const c = new URLSearchParams(window.location.search).get('code');
+      if (c) setCode(c.replace(/[^a-z0-9]/gi, '').toUpperCase().slice(0, 12));
+    } catch {}
+  }, []);
+
   async function go(e: React.FormEvent) {
     e.preventDefault();
     setBusy(true); setErr('');
-    const c = code.trim().toUpperCase();
-    const r = await fetch(`/api/claim/${encodeURIComponent(c)}?zip=${encodeURIComponent(zip.trim())}`);
+    const c = code.replace(/[^a-z0-9]/gi, '').toUpperCase();
+    let r: Response;
+    try { r = await fetch(`/api/claim/${encodeURIComponent(c)}?zip=${encodeURIComponent(zip.trim())}`); }
+    catch { setBusy(false); return setErr('We could not reach the server. Check your connection and try again.'); }
     setBusy(false);
     if (!r.ok) return setErr((await r.json()).error || 'Claim not found.');
     try { sessionStorage.setItem(`claim_zip_${c}`, zip.trim()); } catch {}
@@ -25,7 +35,7 @@ export default function ClaimForm({ inline = false, dark = false }: { inline?: b
   return (
     <form onSubmit={go} className={inline ? 'grid gap-2.5 sm:grid-cols-[1fr_1fr_auto]' : 'grid max-w-[355px] gap-2.5'}>
       <input value={code} onChange={(e) => setCode(e.target.value)} required placeholder="Please enter claim code" aria-label="Claim code" className={`${field} uppercase placeholder:normal-case`} />
-      <input value={zip} onChange={(e) => setZip(e.target.value)} inputMode="numeric" placeholder="Please enter ZIP code" aria-label="ZIP code" className={field} />
+      <input value={zip} onChange={(e) => setZip(e.target.value)} inputMode="numeric" autoComplete="postal-code" required placeholder="Please enter ZIP code" aria-label="ZIP code" className={field} />
       <button disabled={busy} className={`${button} ${inline ? '' : 'mt-3 w-fit'}`}>{busy ? 'Checking…' : 'Find Out More'}</button>
       {err && <p className={`text-[13px] sm:col-span-3 ${dark ? 'text-[#ffd8c2]' : 'text-red-700'}`}>{err}</p>}
     </form>

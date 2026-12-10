@@ -14,10 +14,12 @@ export async function loadClaim(code: string, zip?: string | null) {
   const { data, error } = await admin
     .from('claims')
     .select('*')
-    .eq('claim_code', String(code || '').trim().toUpperCase())
+    .eq('claim_code', String(code || '').replace(/[^a-z0-9]/gi, '').toUpperCase())
     .maybeSingle();
   if (error || !data) return null;
-  if (data.respondent_zip && (!zip || zip.trim() !== data.respondent_zip)) return null;
+  // Compare 5-digit ZIPs so "10001-1234" or stray spaces still match.
+  const z5 = (v: any) => String(v || '').replace(/\D/g, '').slice(0, 5);
+  if (data.respondent_zip && z5(zip) !== z5(data.respondent_zip)) return null;
   return data;
 }
 

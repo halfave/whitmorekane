@@ -21,6 +21,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ cod
     return NextResponse.json({ ok: true, view: await publicView(claim) });
   }
 
+  if (!['photo_id', 'proof_of_payment', 'authority', 'other'].includes(b.kind)) return NextResponse.json({ error: 'Bad document type.' }, { status: 400 });
   const path = String(b.path || '');
   if (!path.startsWith(`${claim.id}/${b.kind}/`)) return NextResponse.json({ error: 'Bad path.' }, { status: 400 });
   const { error } = await admin.from('documents').insert({

@@ -31,14 +31,32 @@ export default function ClaimPage({ params }: { params: Promise<{ code: string }
   const [view, setView] = useState<View | null>(null);
   const [err, setErr] = useState('');
 
+  const [needZip, setNeedZip] = useState(false);
+  const [busy, setBusy] = useState(false);
+
+  async function load(z: string, typed = false) {
+    setBusy(true); setErr('');
+    try {
+      const r = await fetch(`/api/claim/${encodeURIComponent(code)}?zip=${encodeURIComponent(z)}`);
+      const j = await r.json();
+      if (r.ok) {
+        try { sessionStorage.setItem(`claim_zip_${code}`, z); } catch {}
+        setZip(z); setView(j); setNeedZip(false);
+      } else {
+        // Arriving from an email link or a new device: ask for the ZIP instead of showing an error.
+        setNeedZip(true);
+        if (typed) setErr('That ZIP code doesn’t match this claim. Use the ZIP code from the address on your letter.');
+      }
+    } catch { setNeedZip(true); if (typed) setErr('We could not reach the server. Check your connection and try again.'); }
+    setBusy(false);
+  }
+
   useEffect(() => {
     let z = '';
     try { z = sessionStorage.getItem(`claim_zip_${code}`) || ''; } catch {}
     setZip(z);
-    fetch(`/api/claim/${code}?zip=${encodeURIComponent(z)}`).then(async (r) => {
-      const j = await r.json();
-      r.ok ? setView(j) : setErr(j.error);
-    });
+    load(z);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [code]);
 
   const step = !view ? 0 : !view.signed ? 1 : !view.hasInfo ? 2 : !view.refundRequestSigned ? 3 : 4;
@@ -53,13 +71,20 @@ export default function ClaimPage({ params }: { params: Promise<{ code: string }
       </section>
 
       <div className="mx-auto grid max-w-3xl gap-6 px-4 py-10">
-        {err && (
-          <div className={card}>
-            <p className="text-[14px] text-red-700">{err}</p>
-            <a href="/" className="mt-4 inline-block text-[14px] underline">Back to claim lookup</a>
-          </div>
+        {!view && needZip && (
+          <form className={card} onSubmit={(e) => { e.preventDefault(); load(zip.trim(), true); }}>
+            <h2 className="text-[20px] font-medium text-[#13302a]">Open claim {code.toUpperCase()}</h2>
+            <p className="mt-2 text-[14px] leading-relaxed text-[#4a554f]">To protect your claim, enter the ZIP code from the address on your letter.</p>
+            <label className={`${label} mt-5 block`} htmlFor="claim-zip">ZIP code</label>
+            <input id="claim-zip" className={`${input} max-w-[220px]`} value={zip} onChange={(e) => setZip(e.target.value)} inputMode="numeric" autoComplete="postal-code" required autoFocus placeholder="5-digit ZIP" />
+            {err && <p className="mt-3 text-[14px] text-red-700">{err}</p>}
+            <div className="mt-5 flex flex-wrap items-center gap-4">
+              <button className={btn} disabled={busy}>{busy ? 'Checking…' : 'Open my claim'}</button>
+              <a href="/" className="text-[14px] underline">Use a different claim code</a>
+            </div>
+          </form>
         )}
-        {!view && !err && <div className={card}>Loading your claim…</div>}
+        {!view && !needZip && <div className={card}>Loading your claim…</div>}
         {view && <Summary view={view} />}
         {step === 1 && <AuthorizeStep view={view!} code={code} zip={zip} onDone={setView} />}
         {step === 2 && <DetailsStep view={view!} code={code} zip={zip} onDone={setView} onView={setView} />}
