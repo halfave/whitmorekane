@@ -56,7 +56,7 @@ export default function ReceiptWizard({ view, code, zip, helper = false, onView,
       const { error } = code === 'DEMO' ? { error: null } : await supabase.storage.from('claim-docs').uploadToSignedUrl(j.path, j.token, file);
       if (error) throw new Error('Upload failed. Please try again.');
       await save(summons, { kind: 'proof_of_payment', path: j.path, fileName: file.name });
-      setBusy(false); go(at + 1); return;
+      setBusy(false); return;
     } catch (e: any) { setErr(e.message || 'Upload failed. Please try again.'); }
     setBusy(false);
   }
@@ -154,45 +154,54 @@ export default function ReceiptWizard({ view, code, zip, helper = false, onView,
         {rec && (
           <>
             {n > 1 && <div className="text-[12px] font-bold uppercase tracking-[0.15em] text-[#a8703f]">Payment {at - FIRST + 1} of {n}</div>}
-            <h2 className={`${q} ${n > 1 ? 'mt-2' : ''}`}>Find the receipt for {rec.paid != null ? <>the <span className="whitespace-nowrap">{usd(rec.paid)}</span> payment</> : 'this payment'}{rec.year ? ` from ${rec.year}` : ''}.</h2>
-            <p className="mt-2 text-[14px] text-[#6b756f]">Violation <b className="font-mono text-[#13302a]">{rec.summons}</b>{rec.property ? <> · {rec.property}</> : null}{rec.credit != null ? <> · {helper ? 'owed' : 'you’re owed'} {usd(rec.credit)} back</> : null}</p>
+            <h2 className={`${q} ${n > 1 ? 'mt-2' : ''}`}>
+              {helper ? `${view.respondent} paid` : 'You paid'} {rec.paid != null ? <span className="whitespace-nowrap">{usd(rec.paid)}</span> : 'a fine'} to NYC CityPay for {rec.agency ? `${rec.agency} ` : ''}violation <span className="whitespace-nowrap font-mono">{rec.summons}</span>{rec.year ? ` in ${rec.year}` : ''}.
+            </h2>
+            <p className="mt-3 text-[16px] text-[#4a5550]">Upload the payment receipt.</p>
 
-            <div className="mt-5 border-l-4 border-[#a8703f] bg-[#fbf6ef] px-4 py-3">
-              <div className="text-[15px] font-semibold text-[#13302a]">Search your email for “CityPay” or “{rec.summons}”</div>
-              <p className="mt-1 text-[14px] text-[#4a5550]">It’s an email from noreply@finance.nyc.gov titled “Payment Receipt from NYC CityPay.” Check archived and spam folders too. No email? A bank or card statement page showing the charge also works.</p>
-              <details className="mt-2">
+            <div className="mt-6">
+              {rec.proof ? (
+                <div className="flex flex-wrap items-center justify-between gap-3 border-2 border-green-700/40 bg-green-50/60 px-4 py-3">
+                  <span className="min-w-0 truncate text-[15px] font-medium text-green-900">✓ {rec.proof.fileName}</span>
+                  <label className={`shrink-0 cursor-pointer text-[13px] font-medium text-[#13302a] underline ${busy ? 'pointer-events-none opacity-50' : ''}`}>
+                    Replace<input type="file" accept=".pdf,image/*" className="sr-only" onChange={(e) => { upload(rec.summons, e.target.files?.[0]); e.target.value = ''; }} />
+                  </label>
+                </div>
+              ) : (
+                <label className={`flex cursor-pointer flex-col items-center justify-center gap-1 border-2 border-dashed border-[#c9935f] bg-[#fbf6ef] px-4 py-8 text-center transition hover:bg-[#f7eee2] ${busy ? 'pointer-events-none opacity-60' : ''}`}>
+                  <span className="text-[16px] font-semibold text-[#13302a]">{busy ? 'Uploading…' : 'Upload the receipt'}</span>
+                  <span className="text-[13px] text-[#6b756f]">PDF, screenshot or photo</span>
+                  <input type="file" accept=".pdf,image/*" className="sr-only" onChange={(e) => { upload(rec.summons, e.target.files?.[0]); e.target.value = ''; }} />
+                </label>
+              )}
+              {!rec.proof && uploaded.length > 0 && (
+                <div className="mt-2 grid gap-1">
+                  {uploaded.slice(-2).map((u) => (
+                    <button key={u.path} type="button" disabled={busy} onClick={() => act(rec.summons, { kind: 'proof_of_payment', path: u.path, fileName: u.fileName })} className="truncate text-left text-[13px] font-medium text-[#13302a] underline">
+                      Same receipt as before (“{u.fileName}”)
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-3">
+              <button type="button" disabled={!rec.proof || busy} onClick={() => go(at + 1)} className={primary}>Next</button>
+              {!rec.proof && <button type="button" disabled={busy} onClick={() => act(rec.summons, { cantFind: true })} className="py-2 text-[13px] text-[#6b756f] underline">I can’t find it right now</button>}
+            </div>
+
+            <div className="mt-8 border-t border-[#e6e0d5] pt-5 text-[14px] text-[#4a5550]">
+              <div className="font-semibold text-[#13302a]">Where to find it</div>
+              <ul className="mt-2 grid gap-1.5 [&>li]:ml-5 [&>li]:list-disc">
+                <li>Search your email for <b>“CityPay”</b> or <b>“{rec.summons}”</b>. It comes from noreply@finance.nyc.gov.</li>
+                <li>Check archived and spam folders too.</li>
+                <li>No email? A bank or card statement page showing the charge also works.</li>
+              </ul>
+              <details className="mt-3">
                 <summary className="cursor-pointer text-[13px] font-medium text-[#13302a] underline">See what it looks like</summary>
                 <div className="mt-3"><PaymentExamples violation={rec.summons} respondent={view.respondent} paid={rec.paid} /></div>
               </details>
             </div>
-
-            {rec.proof ? (
-              <div className="mt-6">
-                <div className="border-2 border-green-700/40 bg-green-50/60 px-4 py-3 text-[15px] font-medium text-green-900">✓ {rec.proof.fileName}</div>
-                <div className="mt-5 flex flex-wrap items-center gap-4">
-                  <button type="button" onClick={() => go(at + 1)} className={primary}>Next</button>
-                  <label className={`cursor-pointer text-[14px] font-medium text-[#13302a] underline ${busy ? 'pointer-events-none opacity-50' : ''}`}>
-                    Replace this file<input type="file" accept=".pdf,image/*" className="sr-only" onChange={(e) => { upload(rec.summons, e.target.files?.[0]); e.target.value = ''; }} />
-                  </label>
-                </div>
-              </div>
-            ) : (
-              <div className="mt-6 grid gap-3">
-                <label className={`${primary} cursor-pointer ${busy ? 'pointer-events-none opacity-60' : ''}`}>
-                  {busy ? 'Uploading…' : 'Upload the receipt'}
-                  <input type="file" accept=".pdf,image/*" className="sr-only" onChange={(e) => { upload(rec.summons, e.target.files?.[0]); e.target.value = ''; }} />
-                </label>
-                {uploaded.slice(-3).map((u) => (
-                  <button key={u.path} type="button" disabled={busy} onClick={() => act(rec.summons, { kind: 'proof_of_payment', path: u.path, fileName: u.fileName })} className={choice(false)}>
-                    <span className="min-w-0 truncate">Same receipt as before: “{u.fileName}”</span>
-                  </button>
-                ))}
-                <button type="button" disabled={busy} onClick={() => act(rec.summons, { cantFind: true })} className={choice(rec.cantFind)}>
-                  <span>I can’t find it right now</span>
-                </button>
-                <p className="text-[13px] font-medium text-[#8a4b12]">The agency will not refund this payment without proof of payment. If you skip it, {rec.credit != null ? `the ${usd(rec.credit)}` : 'this refund'} waits until it’s added.</p>
-              </div>
-            )}
           </>
         )}
 

@@ -6,9 +6,9 @@ import ClaimPage from '../claim/[code]/page';
 // is answered here in the browser: nothing is saved, emailed, filed or charged.
 const PARAMS = Promise.resolve({ code: 'DEMO' });
 const RECS = [
-  { summons: 'DEMO0001X', year: 2024, property: '123 Sample Street, Brooklyn', paid: 5000, credit: 2500 },
-  { summons: 'DEMO0002X', year: 2024, property: '123 Sample Street, Brooklyn', paid: 3750, credit: 1875 },
-  { summons: 'DEMO0003X', year: 2025, property: '45 Example Avenue, Queens', paid: 2500, credit: 1250 },
+  { summons: 'DEMO0001X', agency: 'DOB', year: 2024, property: '123 Sample Street, Brooklyn', paid: 5000, credit: 2500 },
+  { summons: 'DEMO0002X', agency: 'DOB', year: 2024, property: '123 Sample Street, Brooklyn', paid: 3750, credit: 1875 },
+  { summons: 'DEMO0003X', agency: 'DOB', year: 2025, property: '45 Example Avenue, Queens', paid: 2500, credit: 1250 },
 ];
 const AMOUNT = 5625, FEE_PCT = 15, FEE = 843.75;
 const today = () => new Date().toLocaleDateString('en-CA', { timeZone: 'America/New_York' });

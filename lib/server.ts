@@ -23,6 +23,18 @@ export async function loadClaim(code: string, zip?: string | null) {
   return data;
 }
 
+// The short name owners know an issuing agency by, for "DOB violation 0XXXXXXX".
+function shortAgency(a?: string | null) {
+  const s = String(a || '').toUpperCase();
+  if (s.includes('BUILDINGS')) return 'DOB';
+  if (s.includes('FIRE')) return 'FDNY';
+  if (s.includes('SANITATION') || s.startsWith('DOS')) return 'Sanitation';
+  if (s.startsWith('DEP')) return 'DEP';
+  if (s.includes('TRANSPORTATION')) return 'DOT';
+  if (s.includes('DOHMH')) return 'Health Department';
+  return null;
+}
+
 const SIGNED = ['signed', 'info_submitted', 'filed', 'paid', 'closed'];
 export const isSigned = (status: string) => SIGNED.includes(status);
 
@@ -40,7 +52,7 @@ export async function publicView(c: any) {
     const [{ data: info }, { data: d }, { data: recs }] = await Promise.all([
       admin.from('claimant_info').select('mailing_address').eq('claim_id', c.id).maybeSingle(),
       admin.from('documents').select('kind,summons_number,file_name,storage_path,uploaded_at').eq('claim_id', c.id).order('uploaded_at'),
-      admin.from('refund_records').select('ticket_number,violation_date,property_address,property_borough,paid_amount,penalty_imposed,credit,proof_unavailable').eq('claim_id', c.id),
+      admin.from('refund_records').select('ticket_number,issuing_agency,violation_date,property_address,property_borough,paid_amount,penalty_imposed,credit,proof_unavailable').eq('claim_id', c.id),
     ]);
     // Once the agency's check has arrived: show it, and what is owed before it is mailed.
     if (['paid', 'closed'].includes(c.status)) {
@@ -76,6 +88,7 @@ export async function publicView(c: any) {
         credit: r?.credit != null ? Number(r.credit) : summons.length === 1 ? Number(c.amount) : null,
         proof: p ? { fileName: p.file_name || 'Uploaded file', path: p.storage_path } : null,
         cantFind: !!r?.proof_unavailable,
+        agency: shortAgency(r?.issuing_agency),
       };
     });
   }

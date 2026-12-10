@@ -4,7 +4,7 @@ import { supabase } from '@/lib/supabase';
 
 export type ProofRecord = {
   summons: string; year: number | null; property: string | null; paid: number | null; credit: number | null;
-  proof: { fileName: string; path: string } | null; cantFind: boolean;
+  proof: { fileName: string; path: string } | null; cantFind: boolean; agency?: string | null;
 };
 
 const usd = (n: number | null | undefined) => Number(n || 0).toLocaleString('en-US', { style: 'currency', currency: 'USD' });
