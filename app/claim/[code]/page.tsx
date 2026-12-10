@@ -156,11 +156,12 @@ function Summary({ view }: { view: View }) {
         <div className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#6b756f]">Amount</div>
         <div className="mt-1 text-[36px] font-medium leading-none text-[#13302a]">{usd(view.amount)}</div>
       </div>
-      <p className="bg-[#f4efe6] p-3 text-[12px] leading-relaxed text-[#4a5550] sm:col-span-2">
+      {/* The fee note is for deciding whether to sign; once signed it's in their agreement. */}
+      {!view.signed && <p className="bg-[#f4efe6] p-3 text-[12px] leading-relaxed text-[#4a5550] sm:col-span-2">
         {FIRM} handles the paperwork, the agency and any issues that come up for {view.feePct}% of what we recover. You don’t pay
         unless we recover your funds. The fee applies to the full amount recovered, even if the City uses part of it to pay
         your other open balances.
-      </p>
+      </p>}
     </div>
   );
 }
@@ -259,8 +260,9 @@ function DetailsStep({ view, code, zip, onDone, onView }: { view: View; code: st
     <form onSubmit={submit} className={card}>
       <h2 className="text-[22px] font-medium uppercase text-[#13302a]">Step 2 · Upload your old receipt{many ? 's' : ''}</h2>
       <p className="mt-2 text-[14px] text-[#4a5550]">
-        Nothing to pay here. The agency releases a refund only with proof of the payment you already made.
-        {many ? ` Your claim covers ${records.length} payments, so we need a receipt for each. One receipt can cover several.` : ' One document is all we need.'}
+        {many
+          ? `You are owed these refunds because you overpaid on ${records.length} payments. To submit your claim, we need your proof of payment for each one. One receipt can cover several.`
+          : 'You are owed this refund because you overpaid. To submit your claim, we need your proof of that payment.'}
       </p>
 
       <div className="mt-6"><FindReceipt many={many} /></div>
