@@ -1,6 +1,7 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import ClaimForm from '@/components/ClaimForm';
+import ResultsTicker from '@/components/ResultsTicker';
 
 const u = (id: string, w: number) => `https://images.unsplash.com/${id}?auto=format&fit=crop&w=${w}&q=75`;
 const IMG = {
@@ -30,6 +31,8 @@ export default function Home() {
           <ClaimForm dark />
         </div>
       </section>
+
+      <ResultsTicker />
 
       {/* About */}
       <section className="mx-auto grid max-w-[1170px] items-center gap-10 px-[15px] py-[60px] md:grid-cols-2 md:py-[90px]">

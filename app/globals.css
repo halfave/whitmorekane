@@ -1,1 +1,7 @@
 @import "tailwindcss";
+
+/* Home page results ticker */
+@keyframes wk-ticker { from { transform: translateX(0); } to { transform: translateX(-100%); } }
+.wk-ticker-row { animation: wk-ticker 40s linear infinite; }
+.wk-ticker:hover .wk-ticker-row, .wk-ticker:focus-visible .wk-ticker-row { animation-play-state: paused; }
+@media (prefers-reduced-motion: reduce) { .wk-ticker-row { animation: none; } }

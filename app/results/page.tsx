@@ -1,16 +1,7 @@
 import Link from 'next/link';
+import { CLAIMS, usd } from '@/lib/results';
 
 export const metadata = { title: 'Results | Whitmore Kane' };
-
-// Update this list as claims are filed and checks arrive.
-const CLAIMS: { amount: number; filed: string; paid?: string; days?: number }[] = [
-  { amount: 3125.0, filed: 'November 24, 2026', paid: 'December 2, 2026', days: 8 },
-  { amount: 18828.35, filed: 'November 28, 2026' },
-  { amount: 17019.97, filed: 'November 28, 2026' },
-  { amount: 752.03, filed: 'November 28, 2026' },
-];
-
-const usd = (n: number) => n.toLocaleString('en-US', { style: 'currency', currency: 'USD' });
 
 export default function Results() {
   const recovered = CLAIMS.filter((c) => c.paid);
