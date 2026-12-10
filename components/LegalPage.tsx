@@ -24,7 +24,7 @@ export default function LegalPage({ title, intro, sections }: { title: string; i
 
 export const CONTACT = (
   <p>
-    Whitmore Kane (a trade name of Half Ave Company LLC), New York, NY.{' '}
+    Whitmore Kane LLC, 30-10 41st Avenue, Suite 218, Long Island City, NY 11101.{' '}
     <a href="mailto:claims@whitmorekane.com">claims@whitmorekane.com</a>
   </p>
 );

@@ -1,6 +1,6 @@
 export const FIRM = 'Whitmore Kane';
-export const FIRM_LEGAL = 'Half Ave Company LLC, d/b/a Whitmore Kane';
-export const AGREEMENT_VERSION = '2026-11-28a';
+export const FIRM_LEGAL = 'Whitmore Kane LLC';
+export const AGREEMENT_VERSION = '2026-12-09a';
 
 export function agreementText(p: { respondent: string; amount: number; feePct: number; code?: string }) {
   const amt = p.amount.toLocaleString('en-US', { style: 'currency', currency: 'USD' });

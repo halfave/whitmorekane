@@ -147,8 +147,7 @@ export async function agreementPdf(p: {
   const s = Math.min(190 / img.width, 46 / img.height);
   const sigBase = y - 50;
   page.drawImage(img, { x: xL + 4, y: sigBase + 3, width: img.width * s, height: img.height * s });
-  page.drawText('Half Ave Company LLC', { x: xR + 4, y: sigBase + 16, size: 11, font: serifItal, color: green });
-  page.drawText('d/b/a Whitmore Kane', { x: xR + 4, y: sigBase + 4, size: 9, font: serifItal, color: green });
+  page.drawText('Whitmore Kane LLC', { x: xR + 4, y: sigBase + 8, size: 11, font: serifItal, color: green });
   for (const x of [xL, xR]) page.drawLine({ start: { x, y: sigBase }, end: { x: x + colW, y: sigBase }, thickness: 0.7, color: ink });
   let ly = sigBase - 13;
   const signedDate = p.signedAt.toLocaleDateString('en-US', { timeZone: 'America/New_York', month: 'long', day: 'numeric', year: 'numeric' });
@@ -158,7 +157,7 @@ export async function agreementPdf(p: {
     `For: ${fields.find(([k]) => k === 'Owner')?.[1] || ''}`,
     `Date: ${signedDate}`,
   ];
-  const right = ['Name: Susan Wu', 'Title: Managing Member', 'For: Half Ave Company LLC', `Date: ${signedDate}`];
+  const right = ['Name: Susan Wu', 'Title: Manager', 'For: Whitmore Kane LLC', `Date: ${signedDate}`];
   for (let i = 0; i < left.length; i++) {
     page.drawText(left[i], { x: xL, y: ly, size: 9.5, font: serif, color: ink });
     page.drawText(right[i], { x: xR, y: ly, size: 9.5, font: serif, color: ink });

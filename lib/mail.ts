@@ -12,7 +12,7 @@ type Mail = {
 };
 
 const SITE = 'https://whitmorekane.com';
-const ADDRESS = '160 West 66th Street, New York, NY 10023';
+const ADDRESS = '30-10 41st Avenue, Suite 218, Long Island City, NY 11101';
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 // Branded HTML wrapper: dark green header with the logo, copper rule, white body, quiet footer.
@@ -39,9 +39,9 @@ ${p.heading ? `<h1 style="margin:0 0 18px;font:500 22px/1.25 Helvetica,Arial,san
 ${code}${paras}${cta}
 </td></tr>
 <tr><td style="padding:20px 36px 26px;border-top:1px solid #e6e0d5;font:12px/1.6 Helvetica,Arial,sans-serif;color:#6b756f;">
-<strong style="color:#13302a;">Whitmore Kane</strong><br>${ADDRESS}<br>
+<strong style="color:#13302a;">Whitmore Kane LLC</strong><br>${ADDRESS}<br>
 <a href="mailto:claims@whitmorekane.com" style="color:#a8703f;">claims@whitmorekane.com</a> &nbsp;|&nbsp; <a href="${SITE}" style="color:#a8703f;">whitmorekane.com</a>
-<p style="margin:12px 0 0;font-size:11px;color:#8a938d;">Whitmore Kane is a trade name of Half Ave Company LLC. We are not a law firm and are not affiliated with the City of New York or any government agency. We will never ask for your Social Security number or any payment upfront.</p>
+<p style="margin:12px 0 0;font-size:11px;color:#8a938d;">Whitmore Kane LLC is not a law firm and is not affiliated with the City of New York or any government agency. We will never ask for your Social Security number or any payment upfront.</p>
 </td></tr></table></td></tr></table></body></html>`;
 }
 
