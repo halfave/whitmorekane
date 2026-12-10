@@ -22,7 +22,7 @@ function Receipt() {
     <div className={sheet}>
       <span className={tag}>Real receipt</span>
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src="/example-citypay.png" alt="A real NYC CityPay email receipt showing the payment amount, receipt number, date and payment type, with the numbers blurred" loading="lazy" className="h-full w-full object-contain object-top p-2" />
+      <img src="/example-citypay.png" alt="A real NYC CityPay receipt for a $6,250.00 violation payment, with the receipt number, account digits, company name and violation number blurred" loading="lazy" className="h-full w-full object-contain object-top p-2" />
     </div>
   );
 }
