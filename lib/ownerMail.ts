@@ -4,20 +4,9 @@ import { sendMail } from '@/lib/mail';
 
 const usd = (n: any) => Number(n || 0).toLocaleString('en-US', { style: 'currency', currency: 'USD' });
 
-// Emails the owner when staff moves their claim to a stage they care about. Best-effort; never throws.
-export async function ownerStatusMail(claimId: string, status: string, prev?: string | null) {
-  try {
-    if (status === prev || !['filed', 'paid', 'closed'].includes(status)) return;
-    const [{ data: c }, { data: a }] = await Promise.all([
-      admin.from('claims').select('*').eq('id', claimId).single(),
-      admin.from('authorizations').select('signer_name,signer_email').eq('claim_id', claimId).order('signed_at', { ascending: false }).limit(1),
-    ]);
-    const to = a?.[0]?.signer_email;
-    if (!c || !to || !c.claim_code) return;
-    const hi = `Hi ${a?.[0]?.signer_name || ''},`.replace(' ,', ',');
-    const url = `https://whitmorekane.com/claim/${c.claim_code}`;
-    const sign = 'Whitmore Kane\nclaims@whitmorekane.com';
-    const M: Record<string, { subject: string; heading: string; body: string; cta: string }> = {
+// Subject, heading, body and button for each stage the owner is emailed about.
+export function ownerStatusTemplates(c: any): Record<string, { subject: string; heading: string; body: string; cta: string }> {
+  return {
       filed: {
         subject: `We filed your refund request – claim ${c.claim_code}`, heading: 'Your refund request is filed',
         body: `We filed your refund request for ${c.respondent_name} with the agency today.\n\nChecks are typically issued 3 to 4 weeks after a claim is accepted. We handle any questions the agency has and will email you as soon as your check arrives.`,
@@ -34,6 +23,22 @@ export async function ownerStatusMail(claimId: string, status: string, prev?: st
         cta: 'View your claim',
       },
     };
+}
+
+// Emails the owner when staff moves their claim to a stage they care about. Best-effort; never throws.
+export async function ownerStatusMail(claimId: string, status: string, prev?: string | null) {
+  try {
+    if (status === prev || !['filed', 'paid', 'closed'].includes(status)) return;
+    const [{ data: c }, { data: a }] = await Promise.all([
+      admin.from('claims').select('*').eq('id', claimId).single(),
+      admin.from('authorizations').select('signer_name,signer_email').eq('claim_id', claimId).order('signed_at', { ascending: false }).limit(1),
+    ]);
+    const to = a?.[0]?.signer_email;
+    if (!c || !to || !c.claim_code) return;
+    const hi = `Hi ${a?.[0]?.signer_name || ''},`.replace(' ,', ',');
+    const url = `https://whitmorekane.com/claim/${c.claim_code}`;
+    const sign = 'Whitmore Kane\nclaims@whitmorekane.com';
+    const M = ownerStatusTemplates(c);
     const m = M[status];
     await sendMail({ to, subject: m.subject, heading: m.heading, cta: { label: m.cta, url }, text: `${hi}\n\n${m.body}\n\n${sign}` });
   } catch { /* best-effort */ }

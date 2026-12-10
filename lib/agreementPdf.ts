@@ -1,4 +1,6 @@
 import 'server-only';
+import { readFile } from 'fs/promises';
+import path from 'path';
 import { PDFDocument, PDFFont, PDFPage, StandardFonts, rgb } from 'pdf-lib';
 
 // Signed copy of the recovery agreement: letterhead, numbered sections, signature block and a certificate page.
@@ -26,14 +28,17 @@ export async function agreementPdf(p: {
     s.replace(/[^\x20-\x7E\n]/g, (c) => ({ '’': "'", '‘': "'", '“': '"', '”': '"', '–': '-', '—': '-', '·': '-' } as any)[c] ?? '');
   const et = (d: Date) => d.toLocaleString('en-US', { timeZone: 'America/New_York' }) + ' ET';
 
+  const logo = await pdf.embedPng(await readFile(path.join(process.cwd(), 'lib/forms/logo-light.png')));
+
   const pages: PDFPage[] = [];
   let page!: PDFPage;
   let y = 0;
 
   const letterhead = (first: boolean) => {
     if (first) {
-      page.drawText('WHITMORE KANE', { x: M, y: TOP, size: 18, font: serifBold, color: green });
-      page.drawText('Municipal Refund Recovery', { x: M, y: TOP - 15, size: 9.5, font: serifItal, color: copper });
+      // The Whitmore Kane logo (script W and wordmark), same artwork as the letters.
+      const lh = 44, lw = lh * (logo.width / logo.height);
+      page.drawImage(logo, { x: M - 6, y: TOP - 22, width: lw, height: lh });
       const r1 = 'claims@whitmorekane.com', r2 = 'whitmorekane.com';
       page.drawText(r1, { x: W - M - sans.widthOfTextAtSize(r1, 8), y: TOP + 2, size: 8, font: sans, color: grey });
       page.drawText(r2, { x: W - M - sans.widthOfTextAtSize(r2, 8), y: TOP - 9, size: 8, font: sans, color: grey });

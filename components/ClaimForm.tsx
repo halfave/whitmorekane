@@ -21,6 +21,7 @@ export default function ClaimForm({ inline = false, dark = false }: { inline?: b
     e.preventDefault();
     setBusy(true); setErr('');
     const c = code.replace(/[^a-z0-9]/gi, '').toUpperCase();
+    if (c === 'DEMO') { setBusy(false); return router.push('/demo'); }
     let r: Response;
     try { r = await fetch(`/api/claim/${encodeURIComponent(c)}?zip=${encodeURIComponent(zip.trim())}`); }
     catch { setBusy(false); return setErr('We could not reach the server. Check your connection and try again.'); }

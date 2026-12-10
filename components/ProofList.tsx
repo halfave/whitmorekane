@@ -35,7 +35,8 @@ export default function ProofList({ records, code, zip, onView }: { records: Pro
       const r = await post(`/api/claim/${code}/upload-url`, { kind: 'proof_of_payment', fileName: file.name, summons, zip });
       const j = await r.json();
       if (!r.ok) throw new Error(j.error);
-      const { error } = await supabase.storage.from('claim-docs').uploadToSignedUrl(j.path, j.token, file);
+      // The demo claim never stores files.
+      const { error } = code === 'DEMO' ? { error: null } : await supabase.storage.from('claim-docs').uploadToSignedUrl(j.path, j.token, file);
       if (error) throw new Error('Upload failed. Please try again.');
       await save(summons, { kind: 'proof_of_payment', path: j.path, fileName: file.name });
     } catch (e: any) { setErr({ s: summons, m: e.message || 'Upload failed. Please try again.' }); }

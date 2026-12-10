@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { createHash } from 'crypto';
 import { admin, loadClaim, isSigned, publicView, BUCKET } from '@/lib/server';
 import { ppu1ForClaim } from '@/lib/packet';
+import { buildPpu1 } from '@/lib/ppu1';
 import { sendMail } from '@/lib/mail';
 import { alertStaff } from '@/lib/alert';
 
@@ -13,6 +14,15 @@ const pdfResponse = (bytes: Uint8Array | Buffer, name: string) =>
 // GET: the owner's agency refund request (PPU1). Draft until signed; after signing, the frozen signed copy.
 export async function GET(req: NextRequest, { params }: { params: Promise<{ code: string }> }) {
   const { code } = await params;
+  // Demo claim: the real agency form filled with sample details. Nothing is stored.
+  if (code.toUpperCase() === 'DEMO') {
+    const demo = await buildPpu1({
+      requestorName: 'Jordan Sample', phone: '(212) 555-0100', email: 'jordan@example.com',
+      mailingAddress: 'c/o Whitmore Kane, 30-10 41st Avenue, Suite 218, Long Island City, NY 11101',
+      respondent: 'SAMPLE OWNER LLC', summons: 'DEMO0001X', reason: 'overpayment', signaturePng: null, signedAt: null,
+    }, ['DEMO0001X', 'DEMO0002X', 'DEMO0003X']);
+    return pdfResponse(demo, 'Refund-request-DEMO.pdf');
+  }
   const claim = await loadClaim(code, req.nextUrl.searchParams.get('zip'));
   if (!claim || !isSigned(claim.status)) return NextResponse.json({ error: 'Not available.' }, { status: 403 });
   const name = `Refund-request-${claim.claim_code}.pdf`;
