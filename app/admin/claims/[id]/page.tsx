@@ -138,7 +138,7 @@ export default async function ClaimAdmin({ params }: { params: Promise<{ id: str
             <select name="status" defaultValue={c.status} className={inp}>{STATUSES.map((s) => <option key={s} value={s}>{s.replace('_', ' ')}</option>)}</select>
           </label>
           <label className="text-xs">Internal notes<input name="admin_notes" defaultValue={c.admin_notes || ''} className={inp} /></label>
-          <label className="text-xs sm:col-span-3">Fee payment link (bank transfer). The owner sees a Pay button once the status is “paid”.<input name="fee_payment_url" type="url" placeholder="https://" defaultValue={c.fee_payment_url || ''} className={inp} /></label>
+          <label className="text-xs sm:col-span-3">Bank transfer link (optional). Owners always see pay-by-check instructions; a link here adds a bank transfer option once the status is “paid”.<input name="fee_payment_url" type="url" placeholder="https://" defaultValue={c.fee_payment_url || ''} className={inp} /></label>
           <button className="rounded bg-[#13302a] px-4 py-2 text-sm text-white">Save</button>
         </form>
       </div>

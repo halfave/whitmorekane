@@ -8,7 +8,7 @@ const STEPS = [
   { t: 'Upload your old receipts', time: '5 minutes', d: 'Upload proof of each payment you already made, like an emailed receipt or a statement page. We show you where to look.' },
   { t: 'Sign the refund request', time: '2 minutes', d: 'We prepare the agency’s official paperwork from your details. Review it and sign electronically.' },
   { t: 'We handle the agency', time: 'Several weeks', d: 'We file everything, answer the agency’s questions and deal with any issues that come up. You can check progress any time on the Claim status page.' },
-  { t: 'You get your check', time: 'When the agency pays', d: 'The agency mails the check to us as your agent. We never cash it. You see an image of it in your portal, pay our 15% fee by bank transfer, and we mail it to you uncashed the same business day.' },
+  { t: 'You get your check', time: 'When the agency pays', d: 'The agency mails the check to us as your agent. We never cash it. You see an image of it in your portal, pay our 15% fee by check or bank transfer, and we send it to you uncashed the business day your payment clears.' },
 ];
 
 const NEED = [

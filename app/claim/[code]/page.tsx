@@ -344,8 +344,8 @@ function Track({ view, code, zip, onDone }: { view: View; code: string; zip: str
     { t: `Filed with ${view.agency}`, done: filed, d: filed ? (view.filedAt ? new Date(view.filedAt).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'America/New_York' }) : '') : 'We file within 2 business days.' },
     { t: 'Agency review', done: paid, d: paid ? '' : 'Checks are typically issued 3 to 4 weeks after a claim is accepted. We handle any questions that come up.' },
     { t: 'Check received and verified', done: paid, d: paid ? day(view.check?.receivedOn) : 'The agency mails the check to us. You’ll see an image of it here.' },
-    { t: 'Fee paid by bank transfer', done: paid && feePaid, d: paid && feePaid ? '' : `Our ${view.feePct}% fee is paid here once your check has arrived.` },
-    { t: 'Check mailed to you', done: mailed, d: mailed ? day(view.check?.mailedOn) : 'Sent uncashed by tracked mail the same business day your payment is confirmed.' },
+    { t: 'Fee paid', done: paid && feePaid, d: paid && feePaid ? '' : `Our ${view.feePct}% fee is paid by check or bank transfer once your check has arrived.` },
+    { t: 'Check mailed to you', done: mailed, d: mailed ? day(view.check?.mailedOn) : 'Sent uncashed by tracked mail the business day your payment clears.' },
   ];
   return (
     <>
@@ -363,7 +363,7 @@ function Track({ view, code, zip, onDone }: { view: View; code: string; zip: str
           <li>We file your refund request with {view.agency} within <b>2 business days</b>.</li>
           <li>The agency reviews it. Checks are typically issued <b>3 to 4 weeks</b> after a claim is accepted. If the agency asks for anything, we handle it and email you only if we need you.</li>
           <li>The agency mails the check to us as your agent. We never cash it, and you’ll see an image of it here.</li>
-          <li>You pay our {view.feePct}% fee by bank transfer, and we mail your check uncashed by tracked mail the <b>same business day</b>.</li>
+          <li>You pay our {view.feePct}% fee by check or bank transfer, and we send your check uncashed by tracked mail the <b>business day your payment clears</b>.</li>
         </ul>
       </div>
     )}
@@ -402,7 +402,7 @@ function Track({ view, code, zip, onDone }: { view: View; code: string; zip: str
   );
 }
 
-// Shown once the agency's check has arrived: see the check, confirm the address, pay the fee, and it ships the same day.
+// Shown once the agency's check has arrived: see the check, confirm the address, mail the fee, and it ships when the fee clears.
 function CheckArrived({ view, code, zip, onDone }: { view: View; code: string; zip: string; onDone: (v: View) => void }) {
   const c = view.check, fee = view.fee;
   const img = `/api/claim/${code}/check?zip=${encodeURIComponent(zip)}`;
@@ -437,24 +437,36 @@ function CheckArrived({ view, code, zip, onDone }: { view: View; code: string; z
         <li className="flex gap-3">
           <span className={`${num} ${feeDone ? 'bg-green-700 text-white' : 'bg-[#13302a] text-white'}`}>{feeDone ? '✓' : 2}</span>
           <div className="min-w-0 flex-1">
-            <div className="text-[16px] font-semibold text-[#13302a]">Pay our fee by bank transfer</div>
+            <div className="text-[16px] font-semibold text-[#13302a]">Pay our fee</div>
             {feeDone ? (
               <p className="mt-1 text-[14px] text-green-900">Payment received. Thank you.</p>
-            ) : fee?.payUrl ? (
-              <>
-                <p className="mt-1 text-[14px] text-[#4a5550]">{usd(fee.due)} by secure bank transfer (ACH). There is no card fee.</p>
-                <a href={fee.payUrl} target="_blank" rel="noreferrer" className={`mt-3 inline-flex items-center justify-center max-sm:w-full ${btn}`}>Pay {usd(fee.due)} securely</a>
-              </>
             ) : (
-              <p className="mt-1 text-[14px] text-[#4a5550]">Your secure payment link for {fee ? usd(fee.due) : 'the fee'} will appear here, and we’ll email it to you, within one business day.</p>
+              <>
+                <p className="mt-1 text-[14px] text-[#4a5550]">{fee?.payUrl ? 'Choose either way to pay.' : 'Pay by check. To pay by bank transfer instead, email claims@whitmorekane.com and we’ll send a secure link.'}</p>
+                <div className="mt-3 text-[13px] font-bold uppercase tracking-[0.12em] text-[#a8703f]">{fee?.payUrl ? 'Option 1 · Mail a check' : 'Mail a check'}</div>
+                <dl className="mt-2 grid gap-2 border border-[#e6e0d5] bg-[#faf8f4] p-4 text-[14px] text-[#2b3631]">
+                  <div><dt className="text-[11px] font-bold uppercase tracking-[0.15em] text-[#6b756f]">Amount</dt><dd className="text-[18px] font-semibold text-[#13302a]">{fee ? usd(fee.due) : `${view.feePct}% of the check`}</dd></div>
+                  <div><dt className="text-[11px] font-bold uppercase tracking-[0.15em] text-[#6b756f]">Pay to the order of</dt><dd className="font-semibold">Whitmore Kane LLC</dd></div>
+                  <div><dt className="text-[11px] font-bold uppercase tracking-[0.15em] text-[#6b756f]">Memo line</dt><dd className="font-semibold">Claim {view.code}</dd></div>
+                  <div><dt className="text-[11px] font-bold uppercase tracking-[0.15em] text-[#6b756f]">Mail to</dt><dd>Whitmore Kane LLC<br />30-10 41st Avenue, Suite 218<br />Long Island City, NY 11101</dd></div>
+                </dl>
+                <p className="mt-2 text-[13px] text-[#6b756f]">We’ll email you when your payment arrives and again when your check is on its way.</p>
+                {fee?.payUrl && (
+                  <>
+                    <div className="mt-5 text-[13px] font-bold uppercase tracking-[0.12em] text-[#a8703f]">Option 2 · Bank transfer</div>
+                    <p className="mt-1 text-[14px] text-[#4a5550]">Pay online by secure bank transfer (ACH). There is no card fee.</p>
+                    <a href={fee.payUrl} target="_blank" rel="noreferrer" className={`mt-3 inline-flex items-center justify-center max-sm:w-full ${btn}`}>Pay {usd(fee.due)} by bank transfer</a>
+                  </>
+                )}
+              </>
             )}
           </div>
         </li>
         <li className="flex gap-3">
           <span className={`${num} border-2 border-[#d6cec0] bg-white text-[#6b756f]`}>3</span>
           <div className="min-w-0 flex-1">
-            <div className="text-[16px] font-semibold text-[#13302a]">We mail your check the same day</div>
-            <p className="mt-1 text-[14px] text-[#4a5550]">Uncashed, by tracked mail, the same business day your payment is confirmed. Payments confirmed after 3 p.m. Eastern go out the next business day.</p>
+            <div className="text-[16px] font-semibold text-[#13302a]">We mail your check</div>
+            <p className="mt-1 text-[14px] text-[#4a5550]">Uncashed, by tracked mail, the business day your payment clears. Payments that clear after 3 p.m. Eastern go out the next business day.</p>
           </div>
         </li>
       </ol>
