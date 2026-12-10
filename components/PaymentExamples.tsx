@@ -16,21 +16,13 @@ function words(n: number) {
   return `${s} and ${String(c).padStart(2, '0')}/100`;
 }
 
-function Receipt({ violation, respondent, amt }: { violation: string; respondent: string; amt: string }) {
+// A real CityPay email receipt, with the receipt and account numbers blurred.
+function Receipt() {
   return (
     <div className={sheet}>
-      <span className={tag}>Example</span>
-      <div className="bg-[#1d4f8f] px-3 py-2 text-[10px] font-bold tracking-wide text-white">CityPay · Payment Receipt</div>
-      <div className="grid gap-1 px-3 py-2 text-[9.5px] leading-snug text-[#333]">
-        <div className="text-[#555]">Thank you for your payment.</div>
-        <div className="flex justify-between"><span>Confirmation #</span><span className={hl}>CPY0XXXXXXXX</span></div>
-        <div className="flex justify-between"><span>Payment date</span><span className={hl}>MM/DD/YYYY</span></div>
-        <div className="mt-1 border-t border-[#e5e5e5] pt-1 font-semibold text-[#1d4f8f]">ECB Violation</div>
-        <div className="flex justify-between"><span>Violation #</span><span className={hl}>{violation}</span></div>
-        <div className="flex justify-between gap-2"><span>Respondent</span><span className="truncate text-right">{respondent}</span></div>
-        <div className="mt-1 flex justify-between border-t border-[#e5e5e5] pt-1 text-[10.5px] font-bold"><span>Total paid</span><span className={hl}>${amt}</span></div>
-        <div className="flex justify-between text-[#555]"><span>Card</span><span>Visa ••••</span></div>
-      </div>
+      <span className={tag}>Real receipt</span>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src="/example-citypay.png" alt="A real NYC CityPay email receipt showing the payment amount, receipt number, date and payment type, with the numbers blurred" loading="lazy" className="h-full w-full object-contain object-top p-2" />
     </div>
   );
 }
@@ -84,7 +76,7 @@ export default function PaymentExamples({ violation, respondent, paid }: Props) 
   const v = violation || '0XXXXXXXXX';
   const amt = paid != null ? usd(paid) : '0.00';
   const items = [
-    { t: 'Online payment receipt', d: 'The emailed receipt from when you paid online.', el: <Receipt violation={v} respondent={respondent} amt={amt} /> },
+    { t: 'Online payment receipt', d: 'The “Thank you for your payment” email from NYC CityPay.', el: <Receipt /> },
     { t: 'Bank or card statement', d: 'The page with the charge. Black out everything else.', el: <Statement amt={amt} /> },
     { t: 'Cancelled check', d: 'Front and back of the cleared check.', el: <Check violation={v} respondent={respondent} amt={amt} paid={paid ?? null} /> },
   ];
