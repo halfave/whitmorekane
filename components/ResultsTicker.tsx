@@ -1,4 +1,3 @@
-import Link from 'next/link';
 import { CLAIMS, usd } from '@/lib/results';
 
 // Scrolling bar of filed claims. Pauses on hover/focus; static for reduced-motion users.
@@ -15,11 +14,11 @@ export default function ResultsTicker() {
     </ul>
   );
   return (
-    <Link href="/results" aria-label="Claims we have filed. See all results." className="wk-ticker block overflow-hidden border-b border-[#a8703f]/40 bg-[#13302a] py-[11px]">
+    <div role="region" aria-label="Claims we have filed" className="wk-ticker overflow-hidden border-b border-[#a8703f]/40 bg-[#13302a] py-[11px]">
       <div className="flex w-max">
         <Row />
         <Row hidden />
       </div>
-    </Link>
+    </div>
   );
 }

@@ -17,7 +17,6 @@ export const metadata = {
 const NAV: [string, string][] = [
   ['Got a letter?', '/got-a-letter'],
   ['How it works', '/how-it-works'],
-  ['Results', '/results'],
   ['Claim status', '/status'],
   ['FAQ', '/#faq'],
   ['Contact', '/#contact'],

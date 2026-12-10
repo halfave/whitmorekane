@@ -6,7 +6,6 @@ const PAGES: [string, string][] = [
   ['Home', '/'],
   ['Got a letter?', '/got-a-letter'],
   ['How it works', '/how-it-works'],
-  ['Results', '/results'],
   ['Claim status', '/status'],
   ['Frequently asked questions', '/#faq'],
   ['Contact', '/#contact'],
