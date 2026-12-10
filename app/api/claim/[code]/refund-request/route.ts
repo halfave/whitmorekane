@@ -15,7 +15,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ code
   const { code } = await params;
   const claim = await loadClaim(code, req.nextUrl.searchParams.get('zip'));
   if (!claim || !isSigned(claim.status)) return NextResponse.json({ error: 'Not available.' }, { status: 403 });
-  const name = `OATH-refund-request-${claim.violation_number || claim.claim_code}.pdf`;
+  const name = `Refund-request-${claim.claim_code}.pdf`;
   if (claim.refund_request_pdf_path) {
     const { data } = await admin.storage.from(BUCKET).download(claim.refund_request_pdf_path);
     if (data) return pdfResponse(Buffer.from(await data.arrayBuffer()), name);
@@ -51,7 +51,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ cod
     // Freeze the signed form: store the exact PDF and its fingerprint, then email a copy.
     const bytes = await ppu1ForClaim(claim.id);
     if (bytes) {
-      const file = `OATH-refund-request-${claim.violation_number || claim.claim_code}-signed.pdf`;
+      const file = `Refund-request-${claim.claim_code}-signed.pdf`;
       const path = `${claim.id}/ppu1/${Date.now()}-${file}`;
       const up = await admin.storage.from(BUCKET).upload(path, Buffer.from(bytes), { contentType: 'application/pdf' });
       if (!up.error) {
@@ -67,7 +67,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ cod
           subject: `Your signed refund request – claim ${claim.claim_code}`,
           heading: 'Your refund request is signed',
           cta: { label: 'Check your claim status', url: 'https://whitmorekane.com/status' },
-          text: `Hi ${a?.[0]?.signer_name || ''},\n\nYour signed refund request for violation ${claim.violation_number} is attached. We'll file it with the agency and keep you posted.\n\nWhitmore Kane\nclaims@whitmorekane.com`,
+          text: `Hi ${a?.[0]?.signer_name || ''},\n\nYour signed refund request for ${claim.respondent_name} is attached. We'll file it with the agency and keep you posted.\n\nWhitmore Kane\nclaims@whitmorekane.com`,
           attachments: [{ filename: file, content: bytes }],
         });
         if (sent) await admin.from('claims').update({ refund_request_copy_emailed_at: new Date().toISOString() }).eq('id', claim.id);

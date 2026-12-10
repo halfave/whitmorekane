@@ -59,7 +59,10 @@ export async function buildPpu1(v: Ppu1Input) {
   const put = (k: keyof typeof F, text: string | null | undefined, max = 300) => {
     if (!text) return;
     const [x, top] = F[k];
-    page.drawText(fit(text, max, font, size), { x, y: H - top - 3, size, font, color: rgb(0.05, 0.1, 0.25) });
+    // Shrink long values to fit the line before ever cutting them off.
+    let sz = size;
+    while (sz > 5 && font.widthOfTextAtSize(text, sz) > max) sz -= 0.25;
+    page.drawText(fit(text, max, font, sz), { x, y: H - top - 3, size: sz, font, color: rgb(0.05, 0.1, 0.25) });
   };
 
   put('requestor', v.requestorName, 440);
@@ -69,7 +72,7 @@ export async function buildPpu1(v: Ppu1Input) {
   put('respondent', v.respondent, 420);
   put('summons', v.summons, 95);
   put('camis', 'N/A', 95);
-  put('printName', v.requestorName, 170);
+  put('printName', v.requestorName, 152);
 
   const box = BOX[v.reason] || BOX.overpayment;
   page.drawText('X', { x: box[0] + 2.6, y: H - box[1] - 11, size: 11, font: await pdf.embedFont(StandardFonts.HelveticaBold), color: rgb(0.05, 0.1, 0.25) });

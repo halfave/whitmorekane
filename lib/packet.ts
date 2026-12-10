@@ -1,5 +1,6 @@
 import 'server-only';
 import { admin } from '@/lib/server';
+import { PDFDocument } from 'pdf-lib';
 import { buildPpu1 } from '@/lib/ppu1';
 
 // Builds OATH's PPU1 refund request from everything we know about the claim.
@@ -15,16 +16,24 @@ export async function ppu1ForClaim(claimId: string) {
   const a = auths?.[0];
   const signed = !!c.refund_request_signed_at;
   const firm = process.env.FIRM_MAILING_ADDRESS;
-  return buildPpu1({
+  const base = {
     requestorName: a?.signer_name || info?.contact_name || '',
     phone: info?.phone || null,
     email: a?.signer_email || info?.email || '',
     // The agency mails the check to us; we verify it and forward it to the owner (agreement §4).
     mailingAddress: firm ? `c/o Whitmore Kane, ${firm}` : info?.mailing_address || '',
     respondent: c.respondent_name,
-    summons: (c.summons_numbers?.length ? c.summons_numbers : [c.violation_number]).filter(Boolean).join(', '),
     reason: 'overpayment',
     signaturePng: signed ? a?.signature_png : null,
     signedAt: signed ? new Date(c.refund_request_signed_at) : null,
-  });
+  };
+  // The agency form has room for one summons, so a bundled claim gets one form per summons in a single PDF.
+  const summons: string[] = (c.summons_numbers?.length ? c.summons_numbers : [c.violation_number]).filter(Boolean);
+  if (summons.length <= 1) return buildPpu1({ ...base, summons: summons[0] || '' });
+  const out = await PDFDocument.create();
+  for (const n of summons) {
+    const one = await PDFDocument.load(await buildPpu1({ ...base, summons: n }));
+    for (const pg of await out.copyPages(one, one.getPageIndices())) out.addPage(pg);
+  }
+  return out.save();
 }
