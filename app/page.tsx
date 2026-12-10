@@ -99,7 +99,6 @@ export default function Home() {
             <img src="/real-check.png" alt="A City of New York refund check for $3,125.00 dated December 2, 2026, with the payee and account details blurred" width={2000} height={911} loading="lazy" className="h-auto w-full border border-[#e6e0d5]" />
             <figcaption className="mt-2 text-[13px] text-[#6b756f]">A real check we recovered for a client. Payee and account details are blurred for privacy.</figcaption>
           </figure>
-          <Link href="#faq" className="mt-4 inline-block font-medium text-[#a8703f] underline">More FAQs</Link>
         </div>
       </section>
 
