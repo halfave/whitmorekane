@@ -16,6 +16,13 @@ const NEED = [
   ['Proof of your original payment', 'We’ll show you exactly what we need and where to find it.'],
 ];
 
+const CHECK = [
+  ['Made out to you', 'The agency writes the check to you or your company, never to us. Only you can deposit it.'],
+  ['Mailed to us to verify', 'As your agent we receive it, confirm the amount and payee, and keep it uncashed.'],
+  ['You see it first', 'An image of the check appears in your portal before you pay us anything.'],
+  ['Sent to you by tracked mail', 'Once our fee is paid, the original check goes to the address you choose, the business day your payment clears.'],
+];
+
 const WHY = [
   ['Old records', 'The agency needs proof of a payment that may be years old. We know where to find it, and how to request it if it’s missing.'],
   ['The right payer', 'Refunds go to whoever made the original payment, which isn’t always the owner. We sort that out before filing.'],
@@ -57,6 +64,22 @@ export default function HowItWorks() {
                 </div>
                 <div className="mt-2 text-[17px] font-medium">{s.t}</div>
                 <p className="mt-2 text-white/75">{s.d}</p>
+              </li>
+            ))}
+          </ol>
+        </div>
+      </section>
+
+      <section id="your-check" className="mx-auto max-w-[1170px] px-[15px] pt-[60px]">
+        <div className="border-2 border-[#a8703f] bg-white p-6 sm:p-10">
+          <div className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#a8703f]">How your check is handled</div>
+          <h2 className="mt-3 text-[26px] font-medium uppercase leading-tight text-[#13302a] sm:text-[30px]">We never cash, deposit or endorse your check</h2>
+          <ol className="mt-6 grid gap-5 md:grid-cols-2 lg:grid-cols-4">
+            {CHECK.map(([t, d], i) => (
+              <li key={t} className="border-t border-[#e6e0d5] pt-4">
+                <div className="text-[13px] font-bold text-[#a8703f]">{i + 1}</div>
+                <div className="mt-1 text-[16px] font-medium text-[#13302a]">{t}</div>
+                <p className="mt-1 text-[14px] text-[#4a5550]">{d}</p>
               </li>
             ))}
           </ol>
