@@ -482,7 +482,7 @@ function CheckArrived({ view, code, zip, onDone }: { view: View; code: string; z
                     </div>
                   )}
                 </div>
-                <p className="mt-3 text-[13px] text-[#6b756f]">We’ll email you when your payment arrives and again when your check is on its way.</p>
+                <p className="mt-3 text-[13px] text-[#6b756f]">This page updates when your payment arrives and when your check is mailed.</p>
               </>
             )}
           </div>

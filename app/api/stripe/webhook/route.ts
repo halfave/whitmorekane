@@ -42,7 +42,7 @@ export async function POST(req: NextRequest) {
       subject: `We received your payment – claim ${claim.claim_code}`,
       heading: 'Payment received',
       cta: { label: 'View your claim', url: `https://whitmorekane.com/claim/${claim.claim_code}` },
-      text: `${`Hi ${a[0].signer_name || ''},`.replace(' ,', ',')}\n\nThank you. We received your payment of $${amount.toFixed(2)}. Your check goes out uncashed by tracked mail, and we will email you when it is on its way.\n\nWhitmore Kane\nclaims@whitmorekane.com`,
+      text: `${`Hi ${a[0].signer_name || ''},`.replace(' ,', ',')}\n\nThank you. We received your payment of $${amount.toFixed(2)}. Your check goes out uncashed by tracked mail, and your claim page shows when it has been mailed.\n\nWhitmore Kane\nclaims@whitmorekane.com`,
     });
   }
   return NextResponse.json({ ok: true });

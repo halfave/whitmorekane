@@ -28,7 +28,8 @@ export function ownerStatusTemplates(c: any): Record<string, { subject: string; 
 // Emails the owner when staff moves their claim to a stage they care about. Best-effort; never throws.
 export async function ownerStatusMail(claimId: string, status: string, prev?: string | null) {
   try {
-    if (status === prev || !['filed', 'paid', 'closed'].includes(status)) return;
+    // Only the check's arrival is emailed; filed and mailed show on the owner's claim page.
+    if (status === prev || status !== 'paid') return;
     const [{ data: c }, { data: a }] = await Promise.all([
       admin.from('claims').select('*').eq('id', claimId).single(),
       admin.from('authorizations').select('signer_name,signer_email').eq('claim_id', claimId).order('signed_at', { ascending: false }).limit(1),
