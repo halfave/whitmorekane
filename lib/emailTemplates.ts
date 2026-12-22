@@ -21,11 +21,6 @@ export const TEMPLATES = {
     subject: 'Please find {{{RECEIPTS}}} for {{{RESPONDENT}}}', heading: 'Can you find these receipts?', cta: 'Open the claim',
     body: `Hi,\n\n{{{OWNER_NAME}}} at {{{RESPONDENT}}} asked us to send you this.{{{NOTE}}}\n\n{{{RESPONDENT}}} is owed money back from a New York City agency because {{{FINES}}}. The agency will only issue the refund with proof of each original payment.\n\nThe payments were made online through NYC CityPay, so the fastest place to look is email: search for “CityPay” or the violation numbers shown on the page. Each receipt is an email from noreply@finance.nyc.gov.\n\nThe button below opens the claim at the step where the receipts are uploaded. No account or password needed. The link works for 30 days.${SIGN}`,
   },
-  'wk-receipts-in': {
-    name: 'Whitmore Kane: receipts are in', to: 'Owner', when: 'When that person has uploaded the receipts',
-    subject: 'Your receipts are in – sign the refund request (claim {{{CLAIM_CODE}}})', heading: 'Your receipts are in', cta: 'Sign the refund request',
-    body: `Hi {{{OWNER_NAME}}},\n\nThe payment receipts for {{{RESPONDENT}}} have been uploaded. The last step is yours: review and sign the refund request so we can file it. It takes about two minutes.\n\nYou will need your claim code ({{{CLAIM_CODE}}}) and ZIP code.${SIGN}`,
-  },
   'wk-filed': {
     name: 'Whitmore Kane: refund request filed', to: 'Owner', when: 'When you mark the claim as filed',
     subject: 'We filed your refund request – claim {{{CLAIM_CODE}}}', heading: 'Your refund request is filed', cta: 'Check your claim status',
@@ -35,16 +30,6 @@ export const TEMPLATES = {
     name: 'Whitmore Kane: check arrived', to: 'Owner', when: 'When you mark the check as arrived',
     subject: 'Your check has arrived – claim {{{CLAIM_CODE}}}', heading: 'Your check has arrived', cta: 'See your check',
     body: `Hi {{{OWNER_NAME}}},\n\nGood news. We received and verified the agency's check{{{FOR_AMOUNT}}} on your claim for {{{RESPONDENT}}}.\n\nOpen your claim to see the check, confirm where to mail it and pay our {{{FEE_PCT}}}% fee by check or ACH. We mail your check uncashed by certified mail the business day your payment clears.\n\nYou will need your claim code ({{{CLAIM_CODE}}}) and the ZIP code printed on your letter.${SIGN}`,
-  },
-  'wk-pay-online': {
-    name: 'Whitmore Kane: pay online', to: 'Owner', when: 'When you add a payment link after the check has arrived',
-    subject: 'You can now pay online – claim {{{CLAIM_CODE}}}', heading: 'You can now pay online', cta: 'Open your claim',
-    body: `Hi {{{OWNER_NAME}}},\n\nA secure payment link is now in your claim. Open it to see your check and pay our {{{FEE_PCT}}}% fee online by bank transfer instead of mailing a check. We mail your check uncashed by certified mail the business day your payment clears.\n\nYou will need your claim code ({{{CLAIM_CODE}}}) and the ZIP code printed on your letter.${SIGN}`,
-  },
-  'wk-payment-received': {
-    name: 'Whitmore Kane: payment received', to: 'Owner', when: 'When their fee is paid by bank transfer',
-    subject: 'We received your payment – claim {{{CLAIM_CODE}}}', heading: 'Payment received', cta: 'View your claim',
-    body: `Hi {{{OWNER_NAME}}},\n\nThank you. We received your payment of {{{AMOUNT}}}. Your check goes out uncashed by certified mail, and your claim page shows when it has been mailed.${SIGN}`,
   },
   'wk-staff-alert': {
     name: 'Whitmore Kane: staff alert', to: 'You', when: 'When an owner does something in the portal (only if ntfy alerts are off)',

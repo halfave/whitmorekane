@@ -2,8 +2,6 @@ import { NextRequest, NextResponse } from 'next/server';
 import { createHmac, timingSafeEqual } from 'crypto';
 import { admin } from '@/lib/server';
 import { alertStaff } from '@/lib/alert';
-import { sendMail } from '@/lib/mail';
-import { greetName } from '@/lib/emailTemplates';
 
 // Stripe calls this when a fee invoice is paid. Records the payment, tells staff to mail the check, thanks the owner.
 export async function POST(req: NextRequest) {
@@ -36,14 +34,5 @@ export async function POST(req: NextRequest) {
   if (error) return NextResponse.json({ error: 'Could not record payment.' }, { status: 500 });
 
   await alertStaff(claim, 'Fee paid by ACH: mail the check', [`$${amount.toFixed(2)} received through Stripe. Mail the owner’s check and mark the claim closed.`]);
-  const { data: a } = await admin.from('authorizations').select('signer_name,signer_email').eq('claim_id', claimId).order('signed_at', { ascending: false }).limit(1);
-  if (a?.[0]?.signer_email) {
-    await sendMail({
-      to: a[0].signer_email,
-      template: 'wk-payment-received',
-      url: `https://whitmorekane.com/claim/${claim.claim_code}`,
-      vars: { OWNER_NAME: greetName(a[0].signer_name), CLAIM_CODE: claim.claim_code, AMOUNT: `$${amount.toFixed(2)}` },
-    });
-  }
   return NextResponse.json({ ok: true });
 }
