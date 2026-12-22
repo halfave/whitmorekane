@@ -41,13 +41,16 @@ async function logout() {
   redirect('/admin/login');
 }
 
-export default async function AdminHome({ searchParams }: { searchParams: Promise<{ e?: string }> }) {
+export default async function AdminHome({ searchParams }: { searchParams: Promise<{ e?: string; show?: string }> }) {
   await requireAdmin();
-  const { e } = await searchParams;
+  const { e, show } = await searchParams;
   const [{ data: claims }, { data: ledger }] = await Promise.all([
     admin.from('claims').select('*').is('merged_into', null).order('created_at', { ascending: false }),
     admin.from('claim_ledger').select('*'),
   ]);
+  const isDone = (c: any) => ['closed', 'credit_applied'].includes(c.status);
+  const doneCount = (claims || []).filter(isDone).length;
+  const shown = (claims || []).filter((c: any) => show === 'all' || !isDone(c));
   const L = new Map((ledger || []).map((r: any) => [r.claim_id, r]));
   const t = (claims || []).reduce((a: any, c: any) => {
     const l: any = L.get(c.id) || {};
@@ -82,7 +85,7 @@ export default async function AdminHome({ searchParams }: { searchParams: Promis
             <tr><th className="p-3">Violation</th><th className="p-3">Owner</th><th className="p-3">Code</th><th className="p-3">ZIP</th><th className="p-3 text-right">Credit</th><th className="p-3">Status</th><th className="p-3 text-right">Refunded</th><th className="p-3 text-right">Fee paid</th></tr>
           </thead>
           <tbody>
-            {(claims || []).map((c: any) => {
+            {shown.map((c: any) => {
               const l: any = L.get(c.id) || {};
               return (
                 <tr key={c.id} className="border-t border-[#e3e0d8]">
@@ -97,6 +100,7 @@ export default async function AdminHome({ searchParams }: { searchParams: Promis
                 </tr>
               );
             })}
+            {doneCount > 0 && <tr><td className="p-3 text-[13px]" colSpan={8}><Link className="underline" href={show === 'all' ? '/admin' : '/admin?show=all'}>{show === 'all' ? 'Hide completed' : `Show ${doneCount} completed`}</Link></td></tr>}
             {!claims?.length && <tr><td className="p-3 text-[#6b7480]" colSpan={7}>No claims yet.</td></tr>}
           </tbody>
         </table>

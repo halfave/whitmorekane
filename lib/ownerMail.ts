@@ -23,6 +23,6 @@ async function mailOwner(claimId: string, template: TemplateId, vars: (c: any) =
 export async function ownerStatusMail(claimId: string, status: string, prev?: string | null) {
   if (status === prev) return;
   // Moving a claim back to filed from a later stage is a correction, not news.
-  if (status === 'filed' && !['paid', 'closed'].includes(prev || '')) await mailOwner(claimId, 'wk-filed', (c) => ({ RESPONDENT: c.respondent_name }));
+  if (status === 'filed' && !['paid', 'closed', 'credit_applied'].includes(prev || '')) await mailOwner(claimId, 'wk-filed', (c) => ({ RESPONDENT: c.respondent_name }));
   if (status === 'paid') await mailOwner(claimId, 'wk-check-arrived', (c) => ({ RESPONDENT: c.respondent_name, FEE_PCT: String(Number(c.fee_pct)), FOR_AMOUNT: c.check_amount ? ` for ${usd(c.check_amount)}` : '' }));
 }

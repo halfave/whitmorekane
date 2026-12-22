@@ -7,7 +7,7 @@ import { ownerStatusMail } from '@/lib/ownerMail';
 
 
 export async function setStatus(id: string, status: string) {
-  if (!(await isAdmin()) || !['found','sent','viewed','signed','info_submitted','filed','paid','closed','declined'].includes(status)) return { error: 'Not allowed' };
+  if (!(await isAdmin()) || !['found','sent','viewed','signed','info_submitted','filed','paid','closed','credit_applied','declined'].includes(status)) return { error: 'Not allowed' };
   const patch: any = { status };
   const { data } = await admin.from('claims').select('filed_at,status').eq('id', id).single();
   if (status === 'filed' && !data?.filed_at) patch.filed_at = new Date().toISOString();

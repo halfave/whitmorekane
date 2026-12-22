@@ -14,14 +14,16 @@ type Row = {
 
 const STAGES: [string, string][] = [
   ['found', 'Found'], ['sent', 'Letter sent'], ['viewed', 'Opened'], ['signed', 'Agreement signed'],
-  ['info_submitted', 'Proof in'], ['filed', 'Filed'], ['paid', 'Check received'], ['closed', 'Check forwarded'], ['declined', 'Declined'],
+  ['info_submitted', 'Proof in'], ['filed', 'Filed'], ['paid', 'Check received'], ['closed', 'Check forwarded'], ['credit_applied', 'Credit applied'], ['declined', 'Declined'],
 ];
+// Finished claims, hidden unless you ask for them.
+const DONE = new Set(['closed', 'credit_applied']);
 const LABEL = Object.fromEntries(STAGES);
 const ORDER = Object.fromEntries(STAGES.map(([k], i) => [k, i]));
 const TONE: Record<string, string> = {
   found: 'bg-stone-100 text-stone-700', sent: 'bg-sky-50 text-sky-800', viewed: 'bg-sky-100 text-sky-900',
   signed: 'bg-amber-50 text-amber-800', info_submitted: 'bg-amber-100 text-amber-900', filed: 'bg-violet-100 text-violet-900',
-  paid: 'bg-emerald-100 text-emerald-900', closed: 'bg-emerald-600 text-white', declined: 'bg-rose-100 text-rose-800',
+  paid: 'bg-emerald-100 text-emerald-900', closed: 'bg-emerald-600 text-white', credit_applied: 'bg-teal-600 text-white', declined: 'bg-rose-100 text-rose-800',
 };
 const usd = (n: number | null | undefined) => (n == null ? '—' : Number(n).toLocaleString('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 }));
 const dt = (v: string | null) => (v ? new Date(v.length === 10 ? `${v}T12:00:00` : v).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: '2-digit' }) : '—');
@@ -36,7 +38,7 @@ const val = (r: Row, k: Key): any =>
   k === 'status' ? ORDER[r.status] : k === 'owed' ? Number(r.owed ?? -1) : k === 'fee' ? Number(fee(r) ?? -1) : k === 'check' ? Number(r.check.amount ?? -1) : (r as any)[k] ?? '';
 
 export default function Tracker({ rows }: { rows: Row[] }) {
-  const [stage, setStage] = useState<string>('all');
+  const [stage, setStage] = useState<string>('active');
   const [q, setQ] = useState('');
   const [sort, setSort] = useState<{ k: Key; dir: 1 | -1 }>({ k: 'date', dir: -1 });
   const [open, setOpen] = useState<string | null>(null);
@@ -49,10 +51,11 @@ export default function Tracker({ rows }: { rows: Row[] }) {
   const list = useMemo(() => {
     const s = q.trim().toLowerCase();
     return rows
-      .filter((r) => stage === 'all' || r.status === stage)
+      .filter((r) => (stage === 'all' || (stage === 'active' ? !DONE.has(r.status) || !!s : stage === 'done' ? DONE.has(r.status) : r.status === stage)))
       .filter((r) => !s || [r.violation, r.respondent, r.code, r.agency, r.property].some((x) => (x || '').toLowerCase().includes(s)))
       .sort((a, b) => { const x = val(a, sort.k), y = val(b, sort.k); return (x > y ? 1 : x < y ? -1 : 0) * sort.dir; });
   }, [rows, stage, q, sort]);
+  const doneCount = rows.filter((r) => DONE.has(r.status)).length;
   const totalOwed = rows.reduce((s, r) => s + Number(r.owed || 0), 0);
   const totalIn = rows.reduce((s, r) => s + Number(r.check.amount || 0), 0);
   const totalFee = rows.reduce((s, r) => s + Number(fee(r) || 0), 0);
@@ -78,7 +81,9 @@ export default function Tracker({ rows }: { rows: Row[] }) {
       </div>
 
       <div className="mt-6 flex flex-wrap gap-2">
-        <button onClick={() => setStage('all')} className={`rounded-full px-3 py-1.5 text-sm ${stage === 'all' ? 'bg-[#13302a] text-white' : 'bg-white ring-1 ring-[#d9d2c4]'}`}>All {rows.length}</button>
+        {([['active', 'Active', rows.length - doneCount], ['done', 'Completed', doneCount], ['all', 'All', rows.length]] as [string, string, number][]).map(([k, l, n]) => (
+          <button key={k} onClick={() => setStage(k)} className={`rounded-full px-3 py-1.5 text-sm ${stage === k ? 'bg-[#13302a] text-white' : 'bg-white ring-1 ring-[#d9d2c4]'}`}>{l} <b>{n}</b></button>
+        ))}
         {STAGES.map(([k, l]) => (
           <button key={k} onClick={() => setStage(k)} disabled={!counts[k]}
             className={`rounded-full px-3 py-1.5 text-sm disabled:opacity-40 ${stage === k ? 'bg-[#13302a] text-white' : 'bg-white ring-1 ring-[#d9d2c4]'}`}>

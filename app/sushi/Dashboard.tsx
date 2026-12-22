@@ -2,7 +2,8 @@ import { addExpense, deleteExpense, confirmExpense } from './actions';
 
 // Business dashboard at the top of /sushi: outreach, conversion funnel, site usage, money in and out.
 
-const RANK: Record<string, number> = { found: 0, sent: 1, viewed: 2, signed: 3, info_submitted: 4, filed: 5, paid: 6, closed: 7, declined: -1 };
+// Credit applied means it was filed and is finished, but no check ever arrived, so it ranks with filed.
+const RANK: Record<string, number> = { found: 0, sent: 1, viewed: 2, signed: 3, info_submitted: 4, filed: 5, paid: 6, closed: 7, credit_applied: 5, declined: -1 };
 const usd = (n: number, cents = false) => Number(n || 0).toLocaleString('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: cents ? 2 : 0, minimumFractionDigits: cents ? 2 : 0 });
 const pct = (a: number, b: number) => (b ? `${Math.round((a / b) * 100)}%` : '—');
 const day = (d: string) => new Date(d.length === 10 ? `${d}T12:00:00` : d).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'America/New_York' });

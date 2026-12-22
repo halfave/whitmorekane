@@ -35,7 +35,7 @@ function shortAgency(a?: string | null) {
   return null;
 }
 
-const SIGNED = ['signed', 'info_submitted', 'filed', 'paid', 'closed'];
+const SIGNED = ['signed', 'info_submitted', 'filed', 'paid', 'closed', 'credit_applied'];
 export const isSigned = (status: string) => SIGNED.includes(status);
 
 // What the owner sees. Identifying details stay hidden until they sign.

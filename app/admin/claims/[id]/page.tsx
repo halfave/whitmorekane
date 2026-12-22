@@ -11,7 +11,7 @@ export const metadata = { robots: { index: false } };
 const usd = (n: any) => Number(n || 0).toLocaleString('en-US', { style: 'currency', currency: 'USD' });
 const inp = 'mt-1 w-full rounded border border-[#cfcac0] px-2 py-1.5 text-sm';
 const card = 'rounded-lg border border-[#e3e0d8] bg-white p-5';
-const STATUSES = ['found', 'sent', 'viewed', 'signed', 'info_submitted', 'filed', 'paid', 'closed', 'declined'];
+const STATUSES = ['found', 'sent', 'viewed', 'signed', 'info_submitted', 'filed', 'paid', 'closed', 'credit_applied', 'declined'];
 const KINDS: Record<string, string> = {
   refund_received: 'Refund received by owner',
   offset_applied: 'Credit offset by agency',

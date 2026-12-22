@@ -75,7 +75,7 @@ export default function ClaimPage({ params }: { params: Promise<{ code: string }
   }, [code]);
 
   // Once we have filed, the owner sees their status even if we gathered the paperwork ourselves.
-  const step = !view ? 0 : ['filed', 'paid', 'closed'].includes(view.status) ? 4 : !view.signed ? 1 : !view.hasInfo ? 2 : !view.refundRequestSigned ? 3 : 4;
+  const step = !view ? 0 : ['filed', 'paid', 'closed', 'credit_applied'].includes(view.status) ? 4 : !view.signed ? 1 : !view.hasInfo ? 2 : !view.refundRequestSigned ? 3 : 4;
 
   // After finishing a step, land at the top of the next one instead of mid-page.
   const lastStep = useRef(0);
@@ -88,7 +88,7 @@ export default function ClaimPage({ params }: { params: Promise<{ code: string }
     <div className="font-[family-name:var(--font-display)]">
       <section className={view ? 'bg-[#f4efe6]' : 'hidden'}>
         <div className="mx-auto max-w-3xl px-4 py-8 text-center">
-          {step === 4 && <h1 className="text-[30px] font-medium uppercase leading-tight text-[#13302a] sm:text-[36px]">Your claim is in progress</h1>}
+          {step === 4 && <h1 className="text-[30px] font-medium uppercase leading-tight text-[#13302a] sm:text-[36px]">{view?.status === 'credit_applied' ? 'Your claim is complete' : 'Your claim is in progress'}</h1>}
           {view && (step < 4 || view.refundRequestSigned) && <Steps step={step} />}
         </div>
       </section>
@@ -349,7 +349,8 @@ function RefundRequestStep({ code, zip, agency, count, onDone }: { code: string;
 }
 
 function Track({ view, code, zip, onDone }: { view: View; code: string; zip: string; onDone: (v: View) => void }) {
-  const filed = ['filed', 'paid', 'closed'].includes(view.status);
+  const credited = view.status === 'credit_applied';   // the agency used the credit on other balances; no check comes
+  const filed = credited || ['filed', 'paid', 'closed'].includes(view.status);
   const paid = ['paid', 'closed'].includes(view.status);   // the agency's check has arrived
   const mailed = view.status === 'closed';
   const feePaid = !!view.fee?.paid;
@@ -358,8 +359,10 @@ function Track({ view, code, zip, onDone }: { view: View; code: string; zip: str
     { t: 'Agreement signed', done: true },
     ...(view.refundRequestSigned ? [{ t: 'Refund request signed', done: true }] : []),
     { t: `Filed with ${view.agency}`, done: filed, d: filed ? (view.filedAt ? new Date(view.filedAt).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'America/New_York' }) : '') : 'We file within 2 business days.' },
-    { t: 'Agency review', done: paid, d: paid ? '' : 'Checks are typically issued 3 to 4 weeks after a claim is accepted. We handle any questions that come up.' },
-    { t: 'Check received', done: paid, d: paid ? day(view.check?.receivedOn) : 'We’ll email you as soon as it arrives.' },
+    { t: 'Agency review', done: paid || credited, d: paid || credited ? '' : 'Checks are typically issued 3 to 4 weeks after a claim is accepted. We handle any questions that come up.' },
+    credited
+      ? { t: 'Credit applied', done: true, d: 'The agency applied your credit to other open balances instead of mailing a check.' }
+      : { t: 'Check received', done: paid, d: paid ? day(view.check?.receivedOn) : 'We’ll email you as soon as it arrives.' },
     // The fee and mailing steps appear only once the check is in; the check-arrived screen explains them.
     ...(paid ? [
       { t: 'Fee paid', done: feePaid, d: '' },
@@ -385,7 +388,7 @@ function Track({ view, code, zip, onDone }: { view: View; code: string; zip: str
         </ul>
       </div>
     )}
-    {!paid && !(filed && !view.refundRequestSigned) && (view.records || []).some((r) => !r.proof) && (
+    {!paid && !credited && !(filed && !view.refundRequestSigned) && (view.records || []).some((r) => !r.proof) && (
       <div className={card}>
         <h2 className="text-[22px] font-medium uppercase text-[#13302a]">Receipts still needed</h2>
         <p className="mb-4 mt-2 text-[14px] text-[#4a5550]">Add any receipts you’ve found since. Each one we have speeds up that payment’s refund.</p>
