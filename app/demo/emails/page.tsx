@@ -11,6 +11,7 @@ export default function DemoEmails() {
   const owner = (k: string) => ({ subject: T[k].subject, heading: T[k].heading, cta: { label: T[k].cta, url }, text: `${hi}\n\n${T[k].body}\n\n${sign}` });
   const mails: { to: string; when: string; m: any }[] = [
     { to: 'Owner', when: 'One hour after they sign the agreement (PDF attached)', m: { subject: 'Your signed agreement – claim DEMO', heading: 'Your signed agreement', cta: { label: 'Confirm this is your email', url }, text: `${hi}\n\nYour signed recovery agreement for SAMPLE OWNER LLC is attached. Keep it for your records.\n\nOne quick thing: please confirm this is your email address with the button below, so we know our updates reach you.\n\nWe have six months to recover your funds, and you pay nothing unless money comes back. Questions? Email claims@whitmorekane.com with your claim code.\n\n${sign}` } },
+    { to: 'Owner', when: 'When you mark the claim as filed', m: owner('filed') },
     { to: 'Owner', when: 'When you mark the check as arrived', m: owner('paid') },
     { to: 'You', when: 'Each time an owner does something in the portal', m: { subject: '[Portal] Agreement signed · SAMPLE OWNER LLC · $5,625.00 · DEMO', heading: 'Agreement signed', cta: { label: 'Open this claim', url: 'https://whitmorekane.com/admin' }, text: `SAMPLE OWNER LLC\nClaim DEMO · $5,625.00 · 3 records\n\nSigned by Jordan Sample, Managing Member\njordan@example.com\n\nDec 10, 2026, 9:14 AM Eastern` } },
   ];

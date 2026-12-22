@@ -4,12 +4,18 @@ import { sendMail } from '@/lib/mail';
 
 const usd = (n: any) => Number(n || 0).toLocaleString('en-US', { style: 'currency', currency: 'USD' });
 
+// Names typed in all capitals read as shouting in a greeting.
+const greet = (n?: string | null) => {
+  const t = (n || '').trim();
+  return `Hi ${t && t === t.toUpperCase() ? t.toLowerCase().replace(/(^|[\s'-])[a-z]/g, (m) => m.toUpperCase()) : t},`.replace(' ,', ',');
+};
+
 // Subject, heading, body and button for each stage the owner is emailed about.
 export function ownerStatusTemplates(c: any): Record<string, { subject: string; heading: string; body: string; cta: string }> {
   return {
       filed: {
         subject: `We filed your refund request – claim ${c.claim_code}`, heading: 'Your refund request is filed',
-        body: `We filed your refund request for ${c.respondent_name} with the agency today.\n\nChecks are typically issued 3 to 4 weeks after a claim is accepted. We handle any questions the agency has and will email you as soon as your check arrives.`,
+        body: `We filed your refund request for ${c.respondent_name} with the agency today.\n\nChecks are typically issued 3 to 4 weeks after a claim is accepted. We handle any questions the agency has and will email you as soon as the check arrives. There is nothing you need to do right now.\n\nTo check your status, use your claim code (${c.claim_code}) and the ZIP code printed on your letter.`,
         cta: 'Check your claim status',
       },
       paid: {
@@ -28,15 +34,17 @@ export function ownerStatusTemplates(c: any): Record<string, { subject: string; 
 // Emails the owner when staff moves their claim to a stage they care about. Best-effort; never throws.
 export async function ownerStatusMail(claimId: string, status: string, prev?: string | null) {
   try {
-    // Only the check's arrival is emailed; filed and mailed show on the owner's claim page.
-    if (status === prev || status !== 'paid') return;
+    // Filing and the check's arrival are emailed; mailed shows on the owner's claim page.
+    if (status === prev || !['filed', 'paid'].includes(status)) return;
+    // Moving a claim back to filed from a later stage is a correction, not news.
+    if (status === 'filed' && ['paid', 'closed'].includes(prev || '')) return;
     const [{ data: c }, { data: a }] = await Promise.all([
       admin.from('claims').select('*').eq('id', claimId).single(),
       admin.from('authorizations').select('signer_name,signer_email').eq('claim_id', claimId).order('signed_at', { ascending: false }).limit(1),
     ]);
     const to = a?.[0]?.signer_email;
     if (!c || !to || !c.claim_code) return;
-    const hi = `Hi ${a?.[0]?.signer_name || ''},`.replace(' ,', ',');
+    const hi = greet(a?.[0]?.signer_name);
     const url = `https://whitmorekane.com/claim/${c.claim_code}`;
     const sign = 'Whitmore Kane\nclaims@whitmorekane.com';
     const M = ownerStatusTemplates(c);
