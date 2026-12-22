@@ -12,6 +12,13 @@ const IMG = {
 // Real client quotes only, with their permission. Section stays hidden while empty.
 const TESTIMONIALS: { quote: string; name: string; detail: string }[] = [];
 
+// Redacted checks shown under "Is this money real?"
+const CHECKS = [
+  { src: '/real-check.png', amount: '$3,125.00', date: 'December 2, 2026' },
+  { src: '/real-check-2.png', amount: '$3,609.76', date: 'December 14, 2026' },
+  { src: '/real-check-3.png', amount: '$1,209.76', date: 'December 14, 2026' },
+];
+
 const eyebrow = 'text-[11px] font-bold uppercase tracking-[0.2em]';
 const h2 = 'mt-5 text-[26px] font-medium uppercase leading-[1.1] text-[#13302a] sm:text-[32px]';
 const btn = 'inline-flex h-[42px] items-center rounded-full bg-gradient-to-b from-[#c9935f] to-[#a8703f] px-10 text-[14px] font-medium text-white shadow-sm';
@@ -95,9 +102,13 @@ export default function Home() {
             You don’t pay unless we recover your funds. Our fee is 15%, due only once your check has arrived.
           </p>
           <figure className="mt-6">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/real-check.png" alt="A City of New York refund check for $3,125.00 dated December 2, 2026, with the payee and account details blurred" width={2000} height={911} loading="lazy" className="h-auto w-full border border-[#e6e0d5]" />
-            <figcaption className="mt-2 text-[13px] text-[#6b756f]">A real check we recovered for a client. Payee and account details are blurred for privacy.</figcaption>
+            <div className="space-y-4">
+              {CHECKS.map((c) => (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img key={c.src} src={c.src} alt={`A City of New York refund check for ${c.amount} dated ${c.date}, with the payee and account details blurred`} width={2000} height={911} loading="lazy" className="h-auto w-full border border-[#e6e0d5]" />
+              ))}
+            </div>
+            <figcaption className="mt-2 text-[13px] text-[#6b756f]">Real checks we recovered for clients. Payee and account details are blurred for privacy.</figcaption>
           </figure>
         </div>
       </section>

@@ -3,7 +3,9 @@ export type FiledClaim = { amount: number; filed: string; paid?: string; days?: 
 
 export const CLAIMS: FiledClaim[] = [
   { amount: 3125.0, filed: 'November 24, 2026', paid: 'December 2, 2026', days: 8 },
-  { amount: 18828.35, filed: 'November 28, 2026' },
+  { amount: 3609.76, filed: 'November 28, 2026', paid: 'December 14, 2026', days: 16 },
+  { amount: 1209.76, filed: 'November 28, 2026', paid: 'December 14, 2026', days: 16 },
+  { amount: 10856.8, filed: 'November 28, 2026' },
   { amount: 17019.97, filed: 'November 28, 2026' },
   { amount: 752.03, filed: 'November 28, 2026' },
 ];
