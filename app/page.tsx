@@ -1,5 +1,6 @@
 import Image from 'next/image';
 import Link from 'next/link';
+import CheckCarousel from '@/components/CheckCarousel';
 import ClaimForm from '@/components/ClaimForm';
 import ResultsTicker from '@/components/ResultsTicker';
 
@@ -14,7 +15,7 @@ const TESTIMONIALS: { quote: string; name: string; detail: string }[] = [];
 
 // Redacted checks shown under "Is this money real?"
 const CHECKS = [
-  { src: '/real-check.png', amount: '$3,125.00', date: 'December 2, 2026' },
+  { src: '/real-check-1.png', amount: '$3,125.00', date: 'December 2, 2026' },
   { src: '/real-check-2.png', amount: '$3,609.76', date: 'December 14, 2026' },
   { src: '/real-check-3.png', amount: '$1,209.76', date: 'December 14, 2026' },
 ];
@@ -102,13 +103,8 @@ export default function Home() {
             You don’t pay unless we recover your funds. Our fee is 15%, due only once your check has arrived.
           </p>
           <figure className="mt-6">
-            <div role="region" aria-label="Refund checks we recovered, scroll sideways to see more" tabIndex={0} className="flex snap-x snap-mandatory items-start gap-4 overflow-x-auto pb-3">
-              {CHECKS.map((c) => (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img key={c.src} src={c.src} alt={`A City of New York refund check for ${c.amount} dated ${c.date}, with the payee and account details blurred`} width={2000} height={911} loading="lazy" className="h-auto w-[88%] shrink-0 snap-start border border-[#e6e0d5]" />
-              ))}
-            </div>
-            <figcaption className="mt-2 text-[13px] text-[#6b756f]">Real checks we recovered for clients. Payee and account details are blurred for privacy.</figcaption>
+            <CheckCarousel checks={CHECKS} />
+            <figcaption className="mt-2 text-[13px] text-[#6b756f]">Real checks we recovered. Payee and account details are blurred for privacy.</figcaption>
           </figure>
         </div>
       </section>
