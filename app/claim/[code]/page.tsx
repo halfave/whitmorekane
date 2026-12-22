@@ -89,7 +89,7 @@ export default function ClaimPage({ params }: { params: Promise<{ code: string }
       <section className={view ? 'bg-[#f4efe6]' : 'hidden'}>
         <div className="mx-auto max-w-3xl px-4 py-8 text-center">
           {step === 4 && <h1 className="text-[30px] font-medium uppercase leading-tight text-[#13302a] sm:text-[36px]">Your claim is in progress</h1>}
-          {view && <Steps step={step} />}
+          {view && (step < 4 || view.refundRequestSigned) && <Steps step={step} />}
         </div>
       </section>
 
