@@ -1,7 +1,7 @@
 // Every email the site sends. The live versions are the "wk-" templates in Resend, edited there; the copy here is
 // the backup used only if Resend rejects a template send, and the source for the /demo/emails preview.
 // {{{NAME}}} marks a value filled in at send time. Keep the names the same in both places.
-export type Template = { name: string; when: string; to: 'Owner' | 'Helper' | 'You'; subject: string; heading: string; body: string; cta?: string; code?: string };
+export type Template = { name: string; when: string; to: 'Owner' | 'Helper'; subject: string; heading: string; body: string; cta?: string; code?: string };
 
 const SIGN = '\n\nWhitmore Kane\nclaims@whitmorekane.com';
 
@@ -30,11 +30,6 @@ export const TEMPLATES = {
     name: 'Whitmore Kane: check arrived', to: 'Owner', when: 'When you mark the check as arrived',
     subject: 'Your check has arrived – claim {{{CLAIM_CODE}}}', heading: 'Your check has arrived', cta: 'See your check',
     body: `Hi {{{OWNER_NAME}}},\n\nGood news. We received and verified the agency's check{{{FOR_AMOUNT}}} on your claim for {{{RESPONDENT}}}.\n\nOpen your claim to see the check, confirm where to mail it and pay our {{{FEE_PCT}}}% fee by check or ACH. We mail your check uncashed by certified mail the business day your payment clears.\n\nYou will need your claim code ({{{CLAIM_CODE}}}) and the ZIP code printed on your letter.${SIGN}`,
-  },
-  'wk-staff-alert': {
-    name: 'Whitmore Kane: staff alert', to: 'You', when: 'When an owner does something in the portal (only if ntfy alerts are off)',
-    subject: '[Portal] {{{EVENT}}} · {{{RESPONDENT}}} · {{{AMOUNT}}} · {{{CLAIM_CODE}}}', heading: '{{{EVENT}}}', cta: 'Open this claim',
-    body: `{{{RESPONDENT}}}\nClaim {{{CLAIM_CODE}}} · {{{AMOUNT}}} · {{{RECORDS}}}\n\n{{{DETAILS}}}\n\n{{{WHEN}}}`,
   },
 } satisfies Record<string, Template>;
 
