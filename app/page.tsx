@@ -93,7 +93,7 @@ export default function Home() {
           <div className={`${eyebrow} text-[#13302a]`}>Questions</div>
           <h2 className={h2}>Is this money real?</h2>
         </div>
-        <div className="text-[15px] text-[#4a5550]">
+        <div className="min-w-0 text-[15px] text-[#4a5550]">
           <p>
             Yes. Every claim we send is tied to a specific city record in your name. Once you sign, we show you the agency and the
             record number so you can confirm it yourself.
@@ -102,10 +102,10 @@ export default function Home() {
             You don’t pay unless we recover your funds. Our fee is 15%, due only once your check has arrived.
           </p>
           <figure className="mt-6">
-            <div className="space-y-4">
+            <div role="region" aria-label="Refund checks we recovered, scroll sideways to see more" tabIndex={0} className="flex snap-x snap-mandatory items-start gap-4 overflow-x-auto pb-3">
               {CHECKS.map((c) => (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img key={c.src} src={c.src} alt={`A City of New York refund check for ${c.amount} dated ${c.date}, with the payee and account details blurred`} width={2000} height={911} loading="lazy" className="h-auto w-full border border-[#e6e0d5]" />
+                <img key={c.src} src={c.src} alt={`A City of New York refund check for ${c.amount} dated ${c.date}, with the payee and account details blurred`} width={2000} height={911} loading="lazy" className="h-auto w-[88%] shrink-0 snap-start border border-[#e6e0d5]" />
               ))}
             </div>
             <figcaption className="mt-2 text-[13px] text-[#6b756f]">Real checks we recovered for clients. Payee and account details are blurred for privacy.</figcaption>
