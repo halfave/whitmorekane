@@ -30,7 +30,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ cod
     url,
     vars: {
       OWNER_NAME: who === 'The owner' ? who : greetName(who), RESPONDENT: claim.respondent_name,
-      RECEIPTS: n > 1 ? `${n} payment receipts` : 'a payment receipt', FINES: n > 1 ? `${n} fines were overpaid` : 'a fine was overpaid',
+      RECEIPTS: n > 1 ? `${n} payment receipts` : 'a payment receipt', PAYMENTS: n > 1 ? `${n} past payments` : 'a past payment',
       NOTE: note ? ` Their note: “${note}”` : '',
     },
   });

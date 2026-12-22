@@ -4,7 +4,7 @@ import { TEMPLATES, type TemplateId } from '@/lib/emailTemplates';
 // Every email the portal sends, filled in with sample data from the copy in this repo. Nothing here is sent.
 const SAMPLE = {
   OWNER_NAME: 'Jordan Sample', RESPONDENT: 'SAMPLE OWNER LLC', CLAIM_CODE: 'DEMO', CODE: '482913', FOR_AMOUNT: ' for $5,625.00', FEE_PCT: '15',
-  RECEIPTS: '3 payment receipts', FINES: '3 fines were overpaid', NOTE: '',
+  RECEIPTS: '3 payment receipts', PAYMENTS: '3 past payments', NOTE: '',
 };
 
 export default function DemoEmails() {

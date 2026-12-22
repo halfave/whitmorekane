@@ -19,7 +19,7 @@ export const TEMPLATES = {
   'wk-receipts-request': {
     name: 'Whitmore Kane: receipts request', to: 'Helper', when: 'When the owner sends the receipts step to someone else',
     subject: 'Please find {{{RECEIPTS}}} for {{{RESPONDENT}}}', heading: 'Can you find these receipts?', cta: 'Open the claim',
-    body: `Hi,\n\n{{{OWNER_NAME}}} at {{{RESPONDENT}}} asked us to send you this.{{{NOTE}}}\n\n{{{RESPONDENT}}} is owed money back from a New York City agency because {{{FINES}}}. The agency will only issue the refund with proof of each original payment.\n\nThe payments were made online through NYC CityPay, so the fastest place to look is email: search for “CityPay” or the violation numbers shown on the page. Each receipt is an email from noreply@finance.nyc.gov.\n\nThe button below opens the claim at the step where the receipts are uploaded. No account or password needed. The link works for 30 days.${SIGN}`,
+    body: `Hi,\n\n{{{OWNER_NAME}}} at {{{RESPONDENT}}} asked us to send you this.{{{NOTE}}}\n\n{{{RESPONDENT}}} is owed money back from a New York City agency on {{{PAYMENTS}}}. The agency will only issue the refund with proof of each original payment.\n\nThe payments were made online through NYC CityPay, so the fastest place to look is email: search for “CityPay” or the violation numbers shown on the page. Each receipt is an email from noreply@finance.nyc.gov.\n\nThe button below opens the claim at the step where the receipts are uploaded. No account or password needed. The link works for 30 days.${SIGN}`,
   },
   'wk-filed': {
     name: 'Whitmore Kane: refund request filed', to: 'Owner', when: 'When you mark the claim as filed',
