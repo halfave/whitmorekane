@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { admin, loadClaim, isSigned, publicView } from '@/lib/server';
 import { alertStaff } from '@/lib/alert';
 import { sendMail } from '@/lib/mail';
+import { greetName } from '@/lib/emailTemplates';
 
 export async function POST(req: NextRequest, { params }: { params: Promise<{ code: string }> }) {
   const { code } = await params;
@@ -50,10 +51,9 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ cod
   if (b.helper && signer?.signer_email) {
     await sendMail({
       to: signer.signer_email,
-      subject: `Your receipts are in – sign the refund request (claim ${claim.claim_code})`,
-      heading: 'Your receipts are in',
-      cta: { label: 'Sign the refund request', url: `https://whitmorekane.com/claim/${claim.claim_code}` },
-      text: `Hi ${signer.signer_name || ''},\n\nThe payment receipts for ${claim.respondent_name} have been uploaded. The last step is yours: review and sign the refund request so we can file it. It takes about two minutes.\n\nYou will need your claim code (${claim.claim_code}) and ZIP code.\n\nWhitmore Kane\nclaims@whitmorekane.com`.replace('Hi ,', 'Hi,'),
+      template: 'wk-receipts-in',
+      url: `https://whitmorekane.com/claim/${claim.claim_code}`,
+      vars: { OWNER_NAME: greetName(signer.signer_name), RESPONDENT: claim.respondent_name, CLAIM_CODE: claim.claim_code },
     });
   }
   return NextResponse.json(await publicView(claim));

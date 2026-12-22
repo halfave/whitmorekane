@@ -1,15 +1,13 @@
 import 'server-only';
+import { TEMPLATES, cleanVars, fill, type Template, type TemplateId, type Vars } from '@/lib/emailTemplates';
 
 type Att = { filename: string; content: Uint8Array | Buffer };
 type Mail = {
-  to: string;
   subject: string;
   text: string;            // plain-text version; also the body of the branded HTML
   heading?: string;        // headline shown at the top of the HTML email
   code?: string;           // one-time code, shown large
   cta?: { label: string; url: string };
-  attachments?: Att[];
-  scheduledAt?: string;     // e.g. 'in 1 hour': Resend holds the email until then
 };
 
 const SITE = 'https://whitmorekane.com';
@@ -46,26 +44,34 @@ ${code}${paras}${cta}
 </td></tr></table></td></tr></table></body></html>`;
 }
 
-// Sends through Resend. Returns true on success; never throws (email is a copy, not the record).
-export async function sendMail(p: Mail) {
+// The email as built from the copy in this repo.
+export function builtIn(id: TemplateId, vars: Vars, url?: string) {
+  const t: Template = TEMPLATES[id];
+  const v = cleanVars(vars);
+  const m = { subject: fill(t.subject, v), heading: fill(t.heading, v), text: fill(t.body, v), ...(t.code ? { code: fill(t.code, v) } : {}), ...(t.cta && url ? { cta: { label: t.cta, url } } : {}) };
+  return { subject: m.subject, text: m.text, html: brandedHtml(m) };
+}
+
+// Sends one of the "wk-" templates in Resend. If Resend rejects it (unpublished, renamed or a missing value), the
+// built-in copy goes out instead. Returns true on success; never throws (email is a copy, not the record).
+export async function sendMail(p: { to: string; template: TemplateId; vars: Vars; url?: string; attachments?: Att[]; scheduledAt?: string }) {
   const key = process.env.RESEND_API_KEY;
   if (!key) return false;
+  const base = {
+    from: process.env.MAIL_FROM || 'Whitmore Kane <claims@whitmorekane.com>',
+    to: [p.to],
+    reply_to: 'claims@whitmorekane.com',
+    ...(p.scheduledAt ? { scheduled_at: p.scheduledAt } : {}),
+    attachments: (p.attachments || []).map((a) => ({ filename: a.filename, content: Buffer.from(a.content).toString('base64') })),
+  };
+  const post = (body: object) => fetch('https://api.resend.com/emails', {
+    method: 'POST', headers: { authorization: `Bearer ${key}`, 'content-type': 'application/json' }, body: JSON.stringify({ ...base, ...body }),
+  });
   try {
-    const r = await fetch('https://api.resend.com/emails', {
-      method: 'POST',
-      headers: { authorization: `Bearer ${key}`, 'content-type': 'application/json' },
-      body: JSON.stringify({
-        from: process.env.MAIL_FROM || 'Whitmore Kane <claims@whitmorekane.com>',
-        to: [p.to],
-        reply_to: 'claims@whitmorekane.com',
-        subject: p.subject,
-        text: p.text,
-        html: brandedHtml(p),
-        ...(p.scheduledAt ? { scheduled_at: p.scheduledAt } : {}),
-        attachments: (p.attachments || []).map((a) => ({ filename: a.filename, content: Buffer.from(a.content).toString('base64') })),
-      }),
-    });
-    return r.ok;
+    const r = await post({ template: { id: p.template, variables: { ...cleanVars(p.vars), ...(p.url ? { BUTTON_URL: p.url } : {}) } } });
+    if (r.ok) return true;
+    console.error('Resend template send failed, using built-in copy', p.template, r.status, (await r.text()).slice(0, 300));
+    return (await post(builtIn(p.template, p.vars, p.url))).ok;
   } catch {
     return false;
   }

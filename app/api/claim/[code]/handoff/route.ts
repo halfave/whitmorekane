@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { admin, loadClaim, isSigned } from '@/lib/server';
 import { handoffKey } from '@/lib/handoff';
 import { sendMail } from '@/lib/mail';
+import { greetName } from '@/lib/emailTemplates';
 import { alertStaff } from '@/lib/alert';
 import { emailLooksDeliverable } from '@/lib/emailCheck';
 
@@ -25,10 +26,13 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ cod
   const note = String(b.note || '').trim().slice(0, 500);
   const sent = await sendMail({
     to: email,
-    subject: `Please find ${n > 1 ? `${n} payment receipts` : 'a payment receipt'} for ${claim.respondent_name}`,
-    heading: 'Can you find these receipts?',
-    cta: { label: 'Open the claim', url },
-    text: `Hi,\n\n${who} at ${claim.respondent_name} asked us to send you this.${note ? `\n\n“${note}”` : ''}\n\n${claim.respondent_name} is owed money back from a New York City agency because ${n > 1 ? `${n} fines were overpaid` : 'a fine was overpaid'}. The agency will only issue the refund with proof of each original payment.\n\nThe payments were made online through NYC CityPay, so the fastest place to look is email: search for “CityPay” or the violation numbers shown on the page. Each receipt is an email from noreply@finance.nyc.gov.\n\nThe button below opens the claim at the step where the receipts are uploaded. No account or password needed. The link works for 30 days.\n\nWhitmore Kane\nclaims@whitmorekane.com`,
+    template: 'wk-receipts-request',
+    url,
+    vars: {
+      OWNER_NAME: who === 'The owner' ? who : greetName(who), RESPONDENT: claim.respondent_name,
+      RECEIPTS: n > 1 ? `${n} payment receipts` : 'a payment receipt', FINES: n > 1 ? `${n} fines were overpaid` : 'a fine was overpaid',
+      NOTE: note ? ` Their note: “${note}”` : '',
+    },
   });
   if (!sent) return NextResponse.json({ error: 'We couldn’t send that email. Check the address and try again.' }, { status: 502 });
   await admin.from('claims').update({ handoff_email: email, handoff_role: String(b.role || ''), handoff_sent_at: new Date().toISOString(), handoff_count: Number(claim.handoff_count || 0) + 1 }).eq('id', claim.id);

@@ -26,13 +26,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ cod
       claim_id: claim.id, email, code_hash: h(claim.id, email, otp), expires_at: new Date(Date.now() + 15 * 60_000).toISOString(),
     });
     if (insErr) return NextResponse.json({ error: 'Could not create a code. Please try again.' }, { status: 500 });
-    const ok = await sendMail({
-      to: email,
-      subject: `Your Whitmore Kane code: ${otp}`,
-      heading: 'Confirm your email',
-      code: otp,
-      text: `Your verification code is ${otp}\n\nEnter it on the claim page to confirm your email before signing. It expires in 15 minutes.\n\nIf you didn't request this, ignore this email.\n\nWhitmore Kane\nclaims@whitmorekane.com`,
-    });
+    const ok = await sendMail({ to: email, template: 'wk-email-code', vars: { CODE: otp } });
     if (!ok) return NextResponse.json({ error: 'We could not send the code. Check the email address and try again.' }, { status: 502 });
     return NextResponse.json({ sent: true });
   }

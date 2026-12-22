@@ -38,10 +38,13 @@ export async function alertStaff(c: any, event: string, lines: string[] = []) {
     }
     await sendMail({
       to: TO,
-      subject: `[Portal] ${event} · ${c.respondent_name} · ${usd(c.amount)} · ${c.claim_code}`,
-      heading: event,
-      cta: { label: 'Open this claim', url },
-      text: body + '\n\n' + new Date().toLocaleString('en-US', { timeZone: 'America/New_York', dateStyle: 'medium', timeStyle: 'short' }) + ' Eastern',
+      template: 'wk-staff-alert',
+      url,
+      vars: {
+        EVENT: event, RESPONDENT: c.respondent_name, CLAIM_CODE: c.claim_code || 'no code', AMOUNT: usd(c.amount), RECORDS: `${count} record${count === 1 ? '' : 's'}`,
+        DETAILS: lines.filter(Boolean).join('\n\n') || 'No details.',
+        WHEN: `${new Date().toLocaleString('en-US', { timeZone: 'America/New_York', dateStyle: 'medium', timeStyle: 'short' })} Eastern`,
+      },
     });
   } catch { /* alerts are best-effort */ }
 }

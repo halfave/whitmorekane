@@ -3,6 +3,7 @@ import { createHmac, timingSafeEqual } from 'crypto';
 import { admin } from '@/lib/server';
 import { alertStaff } from '@/lib/alert';
 import { sendMail } from '@/lib/mail';
+import { greetName } from '@/lib/emailTemplates';
 
 // Stripe calls this when a fee invoice is paid. Records the payment, tells staff to mail the check, thanks the owner.
 export async function POST(req: NextRequest) {
@@ -39,10 +40,9 @@ export async function POST(req: NextRequest) {
   if (a?.[0]?.signer_email) {
     await sendMail({
       to: a[0].signer_email,
-      subject: `We received your payment – claim ${claim.claim_code}`,
-      heading: 'Payment received',
-      cta: { label: 'View your claim', url: `https://whitmorekane.com/claim/${claim.claim_code}` },
-      text: `${`Hi ${a[0].signer_name || ''},`.replace(' ,', ',')}\n\nThank you. We received your payment of $${amount.toFixed(2)}. Your check goes out uncashed by certified mail, and your claim page shows when it has been mailed.\n\nWhitmore Kane\nclaims@whitmorekane.com`,
+      template: 'wk-payment-received',
+      url: `https://whitmorekane.com/claim/${claim.claim_code}`,
+      vars: { OWNER_NAME: greetName(a[0].signer_name), CLAIM_CODE: claim.claim_code, AMOUNT: `$${amount.toFixed(2)}` },
     });
   }
   return NextResponse.json({ ok: true });

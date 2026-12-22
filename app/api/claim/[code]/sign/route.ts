@@ -4,6 +4,7 @@ import { agreementText, AGREEMENT_VERSION, sha256 } from '@/lib/agreement';
 import { ESIGN_VERSION } from '@/lib/esign';
 import { agreementPdf } from '@/lib/agreementPdf';
 import { sendMail } from '@/lib/mail';
+import { greetName } from '@/lib/emailTemplates';
 import { alertStaff } from '@/lib/alert';
 import { confirmToken } from '@/lib/confirm';
 import { emailLooksDeliverable } from '@/lib/emailCheck';
@@ -64,10 +65,9 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ cod
     // Sent an hour later, so it doesn't pull the owner out of the receipts step they go straight into.
     const mail = {
       to: email,
-      subject: `Your signed agreement – claim ${claim.claim_code}`,
-      heading: 'Your signed agreement',
-      cta: { label: 'Confirm this is your email', url: `https://whitmorekane.com/confirm?c=${claim.claim_code}&a=${auth.id}&t=${confirmToken(auth.id, email)}` },
-      text: `Hi ${name},\n\nYour signed recovery agreement for ${claim.respondent_name} is attached. Keep it for your records.\n\nOne quick thing: please confirm this is your email address with the button below, so we know our updates reach you.\n\nWe have six months to recover your funds, and you pay nothing unless money comes back. Questions? Email claims@whitmorekane.com with your claim code.\n\nWhitmore Kane\nclaims@whitmorekane.com`,
+      template: 'wk-signed-agreement' as const,
+      url: `https://whitmorekane.com/confirm?c=${claim.claim_code}&a=${auth.id}&t=${confirmToken(auth.id, email)}`,
+      vars: { OWNER_NAME: greetName(name), RESPONDENT: claim.respondent_name, CLAIM_CODE: claim.claim_code },
       attachments: [{ filename: file, content: bytes }],
     };
     const sent = (await sendMail({ ...mail, scheduledAt: 'in 1 hour' })) || (await sendMail(mail));
