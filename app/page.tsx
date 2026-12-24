@@ -19,6 +19,7 @@ const CHECKS = [
   { src: '/real-check-1.png', amount: '$3,125.00', date: 'December 2, 2026' },
   { src: '/real-check-2.png', amount: '$3,609.76', date: 'December 14, 2026' },
   { src: '/real-check-3.png', amount: '$1,209.76', date: 'December 14, 2026' },
+  { src: '/real-check-4.png', amount: '$3,125.00', date: 'December 8, 2026' },
 ];
 
 const eyebrow = 'text-[11px] font-bold uppercase tracking-[0.2em]';
