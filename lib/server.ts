@@ -1,5 +1,6 @@
 import 'server-only';
 import { createClient } from '@supabase/supabase-js';
+import { currentAgreement } from '@/lib/agreement';
 
 // Service-role client. Server routes only; never import from a client component.
 export const admin = createClient(
@@ -38,6 +39,11 @@ function shortAgency(a?: string | null) {
 const SIGNED = ['signed', 'info_submitted', 'filed', 'paid', 'closed', 'credit_applied'];
 export const isSigned = (status: string) => SIGNED.includes(status);
 
+// The agreement this claim's owner is shown and would sign right now. The claim page displays this exact text
+// and the sign route hashes this exact text, so what is read is what is signed.
+export const claimAgreement = (c: any) =>
+  currentAgreement({ respondent: c.respondent_name, amount: Number(c.amount || 0), feePct: Number(c.fee_pct), code: c.claim_code });
+
 // What the owner sees. Identifying details stay hidden until they sign.
 export async function publicView(c: any) {
   const signed = isSigned(c.status);
@@ -54,20 +60,26 @@ export async function publicView(c: any) {
       admin.from('documents').select('kind,summons_number,file_name,storage_path,uploaded_at').eq('claim_id', c.id).order('uploaded_at'),
       admin.from('refund_records').select('ticket_number,issuing_agency,violation_date,property_address,property_borough,paid_amount,penalty_imposed,credit,proof_unavailable').eq('claim_id', c.id),
     ]);
-    // Once the agency's check has arrived: show it, and what is owed before it is mailed.
-    if (['paid', 'closed'].includes(c.status)) {
-      const { data: l } = await admin.from('claim_ledger').select('*').eq('claim_id', c.id).maybeSingle();
-      const recovered = Number(l?.refunded || 0) + Number(l?.offset || 0) || Number(c.check_amount || 0);
-      const total = Number(l?.fee_invoiced || 0) || Math.round(recovered * Number(c.fee_pct)) / 100;
-      const settled = Number(l?.fee_paid || 0) + Number(l?.fee_waived || 0);
+    // "Refund issued": the agency's check is out, held by us (the usual case) or by the owner.
+    const issued = ['paid', 'closed'].includes(c.status);
+    if (issued || c.owner_reported_check_at) {
       check = {
         amount: c.check_amount != null ? Number(c.check_amount) : null,
         number: c.check_number || null,
+        issuedOn: c.check_issued_on || null,
         receivedOn: c.check_received_on || null,
         mailedOn: c.check_forwarded_on || null,
         hasImage: (d || []).some((x: any) => x.kind === 'refund_check'),
       };
-      fee = { total, paid: total > 0 && settled >= total - 0.005, due: Math.max(0, Math.round((total - settled) * 100) / 100), payUrl: c.fee_payment_url || null, ach: !!c.fee_payment_url || !!process.env.STRIPE_SECRET_KEY };
+    }
+    if (issued) {
+      const { data: l } = await admin.from('claim_ledger').select('*').eq('claim_id', c.id).maybeSingle();
+      // The fee exists only once staff have confirmed the check amount and invoiced it.
+      // (Claims closed before invoices were recorded keep the figure worked out from the check.)
+      const recovered = Number(l?.refunded || 0) + Number(l?.offset || 0) || Number(c.check_amount || 0);
+      const total = Number(l?.fee_invoiced || 0) || (c.status === 'closed' ? Math.round(recovered * Number(c.fee_pct)) / 100 : 0);
+      const settled = Number(l?.fee_paid || 0) + Number(l?.fee_waived || 0);
+      if (total > 0) fee = { total, paid: settled >= total - 0.005, due: Math.max(0, Math.round((total - settled) * 100) / 100), payUrl: c.fee_payment_url || null, ach: !!c.fee_payment_url || !!process.env.STRIPE_SECRET_KEY };
     }
     hasInfo = !!info;
     hasForwardAddress = !!info?.mailing_address;
@@ -106,6 +118,11 @@ export async function publicView(c: any) {
     records,
     check,
     fee,
+    // Who has the agency's check. Empty until it is known; treated as the Firm once the refund is issued.
+    checkHolder: c.check_holder === 'owner' ? 'owner' : ['paid', 'closed'].includes(c.status) || c.check_holder === 'firm' ? 'firm' : null,
+    ownerReportedCheck: !!c.owner_reported_check_at,
+    canReportCheck: c.status === 'filed' && !c.check_holder && !c.owner_reported_check_at,
+    agreement: signed ? null : claimAgreement(c),
     refundRequestSigned: !!c.refund_request_signed_at,
     filedAt: c.filed_at,
     respondentAddress: signed ? c.respondent_address || null : null,

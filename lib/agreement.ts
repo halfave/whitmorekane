@@ -2,7 +2,9 @@ export const FIRM = 'Whitmore Kane';
 export const FIRM_LEGAL = 'Whitmore Kane LLC';
 export const AGREEMENT_VERSION = '2026-12-10c';
 
-export function agreementText(p: { respondent: string; amount: number; feePct: number; code?: string }) {
+export type AgreementParams = { respondent: string; amount: number; feePct: number; code?: string };
+
+export function agreementText(p: AgreementParams) {
   const amt = p.amount.toLocaleString('en-US', { style: 'currency', currency: 'USD' });
   return `RECOVERY SERVICES AUTHORIZATION AND FEE AGREEMENT
 
@@ -34,6 +36,39 @@ Estimated amount: ${amt}
 
 12. Electronic signature. The Owner agrees to sign electronically. The signature drawn below is the Owner's legal signature on this agreement and, once the Owner reviews and approves it, on the agency refund request.`;
 }
+
+// Version 2026-12-23a: the same agreement with two sentences of section 7 changed, so the fee is due wherever
+// the agency's check lands. Built from the earlier text so that nothing else can differ. Earlier versions are
+// never edited: each signer's own text and hash are stored on their authorization.
+export const AGREEMENT_VERSION_V2 = '2026-12-23a';
+const V2_CHANGES: [string, string][] = [
+  ["The fee is due when the agency's refund check reaches the Firm, or when the agency approves a credit or offset, whichever comes first.",
+   "The fee is due when the agency's refund check reaches the Firm, the Owner or the payer, or when the agency approves a credit or offset, whichever comes first."],
+  ['The fee is paid before the check is mailed.',
+   'If the Firm holds the check, the fee is paid before the check is mailed to the Owner.'],
+];
+export function agreementTextV2(p: AgreementParams) {
+  let t = agreementText(p);
+  for (const [from, to] of V2_CHANGES) {
+    if (t.split(from).length !== 2) throw new Error('Agreement text changed: cannot build version ' + AGREEMENT_VERSION_V2);
+    t = t.replace(from, () => to);
+  }
+  return t;
+}
+
+// The new version is offered to new signers only once AGREEMENT_V2 is switched on (server environment).
+export const agreementV2On = () => ['on', '1', 'true', 'yes'].includes(String(process.env.AGREEMENT_V2 || '').trim().toLowerCase());
+
+// The agreement a new signer is shown and signs right now.
+export function currentAgreement(p: AgreementParams) {
+  return agreementV2On()
+    ? { version: AGREEMENT_VERSION_V2, text: agreementTextV2(p) }
+    : { version: AGREEMENT_VERSION, text: agreementText(p) };
+}
+
+// True for agreements that make the fee due when the check reaches the Owner or the payer, not only the Firm.
+// Version names start with their date, so they sort in order.
+export const feeDueWhenOwnerHoldsCheck = (version?: string | null) => !!version && version >= AGREEMENT_VERSION_V2;
 
 export async function sha256(text: string) {
   const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));

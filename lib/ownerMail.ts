@@ -18,11 +18,17 @@ async function mailOwner(claimId: string, template: TemplateId, vars: (c: any) =
   } catch { /* best-effort */ }
 }
 
-// Emails the owner when staff moves their claim to a stage they care about: filed, and check arrived.
-// Mailed shows on the owner's claim page.
+// Emails the owner when staff marks their claim as filed. Mailed shows on the owner's claim page.
 export async function ownerStatusMail(claimId: string, status: string, prev?: string | null) {
   if (status === prev) return;
   // Moving a claim back to filed from a later stage is a correction, not news.
   if (status === 'filed' && !['paid', 'closed', 'credit_applied'].includes(prev || '')) await mailOwner(claimId, 'wk-filed', (c) => ({ RESPONDENT: c.respondent_name }));
-  if (status === 'paid') await mailOwner(claimId, 'wk-check-arrived', (c) => ({ RESPONDENT: c.respondent_name, FEE_PCT: String(Number(c.fee_pct)), FOR_AMOUNT: c.check_amount ? ` for ${usd(c.check_amount)}` : '' }));
+}
+
+// Sent when the fee is invoiced, which only happens after staff confirm the check amount.
+// Firm holds the check: "your check has arrived" (pay, then we mail it). Owner holds it: no mailing wording.
+export async function ownerInvoiceMail(claimId: string) {
+  const { data: c } = await admin.from('claims').select('check_holder').eq('id', claimId).single();
+  await mailOwner(claimId, c?.check_holder === 'owner' ? 'wk-refund-confirmed' : 'wk-check-arrived',
+    (c) => ({ RESPONDENT: c.respondent_name, FEE_PCT: String(Number(c.fee_pct)), FOR_AMOUNT: c.check_amount ? ` for ${usd(c.check_amount)}` : '' }));
 }

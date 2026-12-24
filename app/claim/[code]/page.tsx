@@ -13,7 +13,11 @@ import ReceiptWizard from '@/components/ReceiptWizard';
 type View = {
   code: string; respondent: string; amount: number; agency: string; feePct: number; status: string;
   signed: boolean; hasInfo: boolean; hasForwardAddress: boolean; docs: string[]; records?: ProofRecord[];
-  check?: { amount: number | null; number: string | null; receivedOn: string | null; mailedOn: string | null; hasImage: boolean } | null;
+  check?: { amount: number | null; number: string | null; issuedOn?: string | null; receivedOn: string | null; mailedOn: string | null; hasImage: boolean } | null;
+  // Who has the agency's check, whether the owner told us it came to them, and whether they can still tell us.
+  checkHolder?: 'firm' | 'owner' | null; ownerReportedCheck?: boolean; canReportCheck?: boolean;
+  // The agreement a new signer reads and signs, exactly as the server will record it.
+  agreement?: { version: string; text: string } | null;
   fee?: { total: number; paid: boolean; due: number; payUrl: string | null; ach?: boolean } | null;
   refundRequestSigned: boolean; filedAt: string | null; respondentAddress?: string | null;
   details: { summons: string[]; property: string | null; penalty: number | null; paid: number | null } | null;
@@ -88,7 +92,7 @@ export default function ClaimPage({ params }: { params: Promise<{ code: string }
     <div className="font-[family-name:var(--font-display)]">
       <section className={view ? 'bg-[#f4efe6]' : 'hidden'}>
         <div className="mx-auto max-w-3xl px-4 py-8 text-center">
-          {step === 4 && <h1 className="text-[30px] font-medium uppercase leading-tight text-[#13302a] sm:text-[36px]">{view?.status === 'credit_applied' ? 'Your claim is complete' : 'Your claim is in progress'}</h1>}
+          {step === 4 && <h1 className="text-[30px] font-medium uppercase leading-tight text-[#13302a] sm:text-[36px]">{view?.status === 'credit_applied' || (view?.status === 'closed' && view.checkHolder === 'owner') ? 'Your claim is complete' : 'Your claim is in progress'}</h1>}
           {view && (step < 4 || view.refundRequestSigned) && <Steps step={step} />}
         </div>
       </section>
@@ -112,7 +116,7 @@ export default function ClaimPage({ params }: { params: Promise<{ code: string }
         {/* Step 2 is a focused one-question flow, so the claim summary card steps aside for it. */}
         {/* The claim summary is for deciding whether to sign; after that it steps aside. */}
         {view && step === 1 && !helper && <Summary view={view} />}
-        {step === 1 && <AuthorizeStep view={view!} code={code} zip={zip} onDone={setView} />}
+        {step === 1 && <AuthorizeStep view={view!} code={code} zip={zip} onDone={setView} onReload={() => load(zip)} />}
         {step === 2 && <DetailsStep view={view!} code={code} zip={zip} helper={helper} onDone={setView} onView={setView} />}
         {helper && step >= 3 && (
           <div className={card}>
@@ -191,12 +195,57 @@ function Summary({ view }: { view: View }) {
   );
 }
 
-function AuthorizeStep({ view, code, zip, onDone }: { view: View; code: string; zip: string; onDone: (v: View) => void }) {
+function AuthorizeStep({ view, code, zip, onDone, onReload }: { view: View; code: string; zip: string; onDone: (v: View) => void; onReload: () => void }) {
   const [f, setF] = useState({ signerName: '', signerTitle: '', signerEmail: '', accept: false, esignConsent: false });
   const [sig, setSig] = useState('');
   const [showEsign, setShowEsign] = useState(false);
   const [err, setErr] = useState(''); const [busy, setBusy] = useState(false);
-  const text = agreementText({ respondent: view.respondent, amount: view.amount, feePct: view.feePct, code: view.code });
+  // The text comes from the server, which signs exactly this version.
+  const text = view.agreement?.text || agreementText({ respondent: view.respondent, amount: view.amount, feePct: view.feePct, code: view.code });
+
+  // Name, title and email are saved as the owner leaves each field, so we can help them finish. Saving is
+  // best-effort and silent: nothing here can stop them from signing.
+  const saved = useRef('');
+  // One save in the air at a time, and only the newest details wait behind it, so an older save can never land last.
+  const waiting = useRef<string | null>(null);
+  const draftBusy = useRef(false);
+  function sendDraft(force = false) {
+    if (!waiting.current || (draftBusy.current && !force)) return;
+    const body = waiting.current;
+    waiting.current = null;
+    draftBusy.current = true;
+    // keepalive: the save still goes out if the page is closed straight after. A failed save is ignored: it never blocks signing.
+    try {
+      fetch(`/api/claim/${code}/draft`, { method: 'POST', headers: { 'content-type': 'application/json' }, body, keepalive: true })
+        .catch(() => {}).finally(() => { draftBusy.current = false; sendDraft(); });
+    } catch { draftBusy.current = false; }
+  }
+  // Leaving the page with details still waiting: send them now.
+  useEffect(() => {
+    const leave = () => sendDraft(true);
+    window.addEventListener('pagehide', leave);
+    return () => window.removeEventListener('pagehide', leave);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  function saveDraft(next: Partial<typeof f> = {}) {
+    const d = { signerName: f.signerName, signerTitle: f.signerTitle, signerEmail: f.signerEmail, ...next };
+    const body = { signerName: d.signerName, signerTitle: d.signerTitle, signerEmail: d.signerEmail };
+    const key = JSON.stringify(body);
+    if (key === saved.current || !(body.signerName + body.signerTitle + body.signerEmail).trim()) return;
+    saved.current = key;
+    waiting.current = JSON.stringify({ ...body, zip });
+    sendDraft();
+  }
+  // Coming back in the same browser: fill in what was typed last time.
+  useEffect(() => {
+    fetch(`/api/claim/${code}/draft?zip=${encodeURIComponent(zip)}`).then(async (r) => {
+      const j = r.ok ? await r.json() : null;
+      if (!j || !(j.signerName || j.signerTitle || j.signerEmail)) return;
+      saved.current = JSON.stringify({ signerName: j.signerName || '', signerTitle: j.signerTitle || '', signerEmail: j.signerEmail || '' });
+      setF((cur) => (cur.signerName || cur.signerTitle || cur.signerEmail ? cur : { ...cur, signerName: j.signerName || '', signerTitle: j.signerTitle || '', signerEmail: j.signerEmail || '' }));
+    }).catch(() => {});
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [code, zip]);
 
   const [emailErr, setEmailErr] = useState(''); const [emailFix, setEmailFix] = useState(''); const [emailGood, setEmailGood] = useState(false);
 
@@ -225,9 +274,13 @@ function AuthorizeStep({ view, code, zip, onDone }: { view: View; code: string; 
     if (emailErr) return setErr('Please fix your email address first.');
     if (!sig) return setErr('Please draw your signature.');
     setBusy(true); setErr('');
-    const r = await post(`/api/claim/${code}/sign`, { ...f, signaturePng: sig, zip });
-    const j = await r.json(); setBusy(false);
-    r.ok ? onDone(j) : setErr(j.error);
+    try {
+      const r = await post(`/api/claim/${code}/sign`, { ...f, signaturePng: sig, zip, agreementVersion: view.agreement?.version });
+      const j = await r.json(); setBusy(false);
+      if (r.ok) return onDone(j);
+      setErr(j.error || 'Could not sign. Please try again.');
+      if (j.reload) onReload();   // the agreement changed: show the current text before they sign
+    } catch { setBusy(false); setErr('We could not reach the server. Check your connection and try again.'); }
   }
 
   return (
@@ -236,14 +289,15 @@ function AuthorizeStep({ view, code, zip, onDone }: { view: View; code: string; 
       <p className="mt-2 text-[14px] text-[#4a5550]">Read the agreement, then sign. We’ll email you a signed copy for your records.</p>
       <pre className="mt-5 max-h-72 overflow-auto whitespace-pre-wrap border border-[#e6e0d5] bg-[#fbf9f5] p-4 font-[family-name:var(--font-display)] text-[13px] leading-relaxed text-[#2b3631]">{text}</pre>
       <div className="mt-6 grid gap-4 sm:grid-cols-2">
-        <label className={label}>Your full name<input required className={input} value={f.signerName} onChange={(e) => setF({ ...f, signerName: e.target.value })} /></label>
-        <label className={label}>Title (e.g. President, Member, Officer)<input className={input} value={f.signerTitle} onChange={(e) => setF({ ...f, signerTitle: e.target.value })} /></label>
+        <label className={label}>Your full name<input required className={input} maxLength={120} autoComplete="name" value={f.signerName} onChange={(e) => setF({ ...f, signerName: e.target.value })} onBlur={() => saveDraft()} /></label>
+        <label className={label}>Title (e.g. President, Member, Officer)<input className={input} maxLength={120} autoComplete="organization-title" value={f.signerTitle} onChange={(e) => setF({ ...f, signerTitle: e.target.value })} onBlur={() => saveDraft()} /></label>
         <label className={`${label} sm:col-span-2`}>Email (we send your signed copy here)
           <input required type="email" inputMode="email" autoComplete="email" autoCapitalize="none" spellCheck={false} className={`${input} ${emailErr ? 'border-red-600' : ''}`} value={f.signerEmail}
-            onChange={(e) => { setF({ ...f, signerEmail: e.target.value }); setEmailErr(''); setEmailFix(''); setEmailGood(false); }} onBlur={checkEmail} aria-invalid={!!emailErr} />
-          {emailFix && <button type="button" onClick={() => { setF({ ...f, signerEmail: emailFix }); setEmailFix(''); setEmailErr(''); }} className="mt-1 block text-left text-[13px] font-normal text-[#a8703f] underline">Did you mean {emailFix}?</button>}
+            onChange={(e) => { setF({ ...f, signerEmail: e.target.value }); setEmailErr(''); setEmailFix(''); setEmailGood(false); }} onBlur={() => { checkEmail(); saveDraft(); }} aria-invalid={!!emailErr} maxLength={254} />
+          {emailFix && <button type="button" onClick={() => { setF({ ...f, signerEmail: emailFix }); saveDraft({ signerEmail: emailFix }); setEmailFix(''); setEmailErr(''); }} className="mt-1 block text-left text-[13px] font-normal text-[#a8703f] underline">Did you mean {emailFix}?</button>}
           {emailErr && <span className="mt-1 block text-[13px] font-normal text-red-700">{emailErr}</span>}
           {emailGood && !emailErr && !emailFix && <span className="mt-1 block text-[13px] font-normal text-green-800">✓ Looks good</span>}
+          <span className="mt-1 block text-[12px] font-normal text-[#6b756f]">We’ll save this so we can help you finish.</span>
         </label>
         <div className="sm:col-span-2"><div className={label}>Signature</div><div className="mt-1"><SignaturePad onChange={setSig} /></div></div>
       </div>
@@ -351,8 +405,10 @@ function RefundRequestStep({ code, zip, agency, count, onDone }: { code: string;
 function Track({ view, code, zip, onDone }: { view: View; code: string; zip: string; onDone: (v: View) => void }) {
   const credited = view.status === 'credit_applied';   // the agency used the credit on other balances; no check comes
   const filed = credited || ['filed', 'paid', 'closed'].includes(view.status);
-  const paid = ['paid', 'closed'].includes(view.status);   // the agency's check has arrived
-  const mailed = view.status === 'closed';
+  const paid = ['paid', 'closed'].includes(view.status);   // "Refund issued": the agency's check is out, with us or with the owner
+  const closed = view.status === 'closed';
+  const ownerHas = view.checkHolder === 'owner';           // the check went to the owner: nothing for us to mail
+  const mailed = closed && !ownerHas;
   const feePaid = !!view.fee?.paid;
   const day = (s?: string | null) => (s ? new Date(`${s}T12:00:00`).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }) : '');
   const items = [
@@ -362,20 +418,38 @@ function Track({ view, code, zip, onDone }: { view: View; code: string; zip: str
     { t: 'Agency review', done: paid || credited, d: paid || credited ? '' : 'Checks are typically issued 3 to 4 weeks after a claim is accepted. We handle any questions that come up.' },
     credited
       ? { t: 'Credit applied', done: true, d: 'The agency applied your credit to other open balances instead of mailing a check.' }
-      : { t: 'Check received', done: paid, d: paid ? day(view.check?.receivedOn) : 'We’ll email you as soon as it arrives.' },
-    // The fee and mailing steps appear only once the check is in; the check-arrived screen explains them.
+      : {
+          t: 'Refund issued', done: paid,
+          d: paid ? (ownerHas ? 'The agency mailed the check to you.' : view.check?.receivedOn ? `We received the check on ${day(view.check.receivedOn)}.` : '')
+            : view.ownerReportedCheck ? 'Thank you. We’re confirming the check details you sent.' : 'We’ll email you as soon as the check arrives.',
+        },
+    // The fee step appears once the refund is issued. The mailing step exists only when we hold the check.
     ...(paid ? [
       { t: 'Fee paid', done: feePaid, d: '' },
-      { t: 'Check mailed to you', done: mailed, d: mailed ? day(view.check?.mailedOn) : '' },
+      ...(ownerHas ? [] : [{ t: 'Check mailed to you', done: mailed, d: mailed ? day(view.check?.mailedOn) : '' }]),
     ] : []),
   ];
   return (
     <>
-    {paid && !mailed && <CheckArrived view={view} code={code} zip={zip} onDone={onDone} />}
+    {paid && !closed && !ownerHas && <CheckArrived view={view} code={code} zip={zip} onDone={onDone} />}
+    {paid && !closed && ownerHas && <OwnerHasCheck view={view} code={code} zip={zip} />}
     {mailed && (
       <div className="border-2 border-green-700/40 bg-green-50/60 p-6 sm:p-8">
         <h2 className="text-[22px] font-medium text-[#13302a]">Your check is on its way</h2>
         <p className="mt-2 text-[14px] text-[#2b3631]">We mailed it uncashed by certified mail{view.check?.mailedOn ? ` on ${day(view.check.mailedOn)}` : ''}. Thank you for working with us.</p>
+      </div>
+    )}
+    {closed && ownerHas && (
+      <div className="border-2 border-green-700/40 bg-green-50/60 p-6 sm:p-8">
+        <h2 className="text-[22px] font-medium text-[#13302a]">Your claim is complete</h2>
+        <p className="mt-2 text-[14px] text-[#2b3631]">You have your refund check and we’ve received your payment. Thank you for working with us.</p>
+      </div>
+    )}
+    {view.canReportCheck && <GotCheck code={code} zip={zip} onDone={onDone} />}
+    {!paid && view.ownerReportedCheck && (
+      <div className="border-2 border-green-700/40 bg-green-50/60 p-6 sm:p-8">
+        <h2 className="text-[22px] font-medium text-[#13302a]">Thank you. We have your check details.</h2>
+        <p className="mt-2 text-[14px] text-[#2b3631]">The check is yours to deposit. We’re confirming the amount{view.check?.amount ? ` (${usd(view.check.amount)})` : ''}, and your invoice will appear on this page. We’ll email you when it’s ready.</p>
       </div>
     )}
     {!filed && (
@@ -423,12 +497,9 @@ function Track({ view, code, zip, onDone }: { view: View; code: string; zip: str
   );
 }
 
-// Shown once the agency's check has arrived: see the check, confirm the address, mail the fee, and it ships when the fee clears.
-function CheckArrived({ view, code, zip, onDone }: { view: View; code: string; zip: string; onDone: (v: View) => void }) {
-  const c = view.check, fee = view.fee;
-  const img = `/api/claim/${code}/check?zip=${encodeURIComponent(zip)}`;
-  const num = 'grid h-7 w-7 shrink-0 place-items-center rounded-full text-[13px] font-semibold';
-  const addressDone = view.hasForwardAddress, feeDone = !!fee?.paid;
+// "Pay our fee": by check, or by ACH through a secure invoice page. Used whether we hold the check or the owner does.
+function PayFee({ view, code, zip, note }: { view: View; code: string; zip: string; note: string }) {
+  const fee = view.fee;
   const [achBusy, setAchBusy] = useState(false); const [achErr, setAchErr] = useState('');
 
   // Opens the secure invoice page with the bank details for the transfer (created the first time it is asked for).
@@ -442,11 +513,46 @@ function CheckArrived({ view, code, zip, onDone }: { view: View; code: string; z
     } catch { setAchErr('We could not reach the server. Try again.'); }
     setAchBusy(false);
   }
+  // No invoice yet: we are still confirming the amount on the check.
+  if (!fee) return <p className="mt-1 text-[14px] text-[#4a5550]">We’re confirming the amount on the check. Your invoice will appear here, and we’ll email you when it’s ready.</p>;
+  if (fee.paid) return <p className="mt-1 text-[14px] text-green-900">Payment received. Thank you.</p>;
+  return (
+    <>
+      <p className="mt-1 text-[14px] text-[#4a5550]">{fee.ach ? `Choose how to pay ${usd(fee.due)}.` : 'Pay by check. To pay by ACH instead, email claims@whitmorekane.com and we’ll send a secure link.'}</p>
+      <div className={`mt-3 grid gap-4 ${fee.ach ? 'lg:grid-cols-2' : ''}`}>
+        <div className="border border-[#e6e0d5] bg-[#faf8f4] p-4">
+          <div className="text-[16px] font-semibold text-[#13302a]">Pay by check</div>
+          <dl className="mt-3 grid gap-2 text-[14px] text-[#2b3631]">
+            <div><dt className="text-[11px] font-bold uppercase tracking-[0.15em] text-[#6b756f]">Amount</dt><dd className="text-[18px] font-semibold text-[#13302a]">{usd(fee.due)}</dd></div>
+            <div><dt className="text-[11px] font-bold uppercase tracking-[0.15em] text-[#6b756f]">Pay to the order of</dt><dd className="font-semibold">Whitmore Kane LLC</dd></div>
+            <div><dt className="text-[11px] font-bold uppercase tracking-[0.15em] text-[#6b756f]">Memo line</dt><dd className="font-semibold">Claim {view.code}</dd></div>
+            <div><dt className="text-[11px] font-bold uppercase tracking-[0.15em] text-[#6b756f]">Mail to</dt><dd>Whitmore Kane LLC<br />30-10 41st Avenue, Suite 218<br />Long Island City, NY 11101</dd></div>
+          </dl>
+        </div>
+        {fee.ach && (
+          <div className="border border-[#e6e0d5] bg-[#faf8f4] p-4">
+            <div className="text-[16px] font-semibold text-[#13302a]">Pay by ACH</div>
+            <p className="mt-3 text-[14px] text-[#4a5550]">Send a bank transfer from your own bank. We give you the account details and an invoice on a secure page. Fastest option, and there is no card fee.</p>
+            <button type="button" onClick={payAch} disabled={achBusy} className={`mt-4 inline-flex items-center justify-center max-sm:w-full ${btn}`}>{achBusy ? 'Opening…' : `Pay ${usd(fee.due)} by ACH`}</button>
+            {achErr && <p className="mt-3 text-[14px] text-red-700">{achErr}</p>}
+          </div>
+        )}
+      </div>
+      <p className="mt-3 text-[13px] text-[#6b756f]">{note}</p>
+    </>
+  );
+}
+
+// Shown once the agency's check has arrived with us: see the check, confirm the address, pay the fee, and it ships when the fee clears.
+function CheckArrived({ view, code, zip, onDone }: { view: View; code: string; zip: string; onDone: (v: View) => void }) {
+  const c = view.check, fee = view.fee;
+  const img = `/api/claim/${code}/check?zip=${encodeURIComponent(zip)}`;
+  const num = 'grid h-7 w-7 shrink-0 place-items-center rounded-full text-[13px] font-semibold';
+  const addressDone = view.hasForwardAddress, feeDone = !!fee?.paid;
   return (
     <div className="border-2 border-[#a8703f] bg-white p-6 sm:p-8">
       <h2 className="text-[22px] font-medium text-[#13302a]">Good news: your check has arrived</h2>
       <p className="mt-2 text-[14px] text-[#4a5550]">We’ve received and verified the agency’s check. It is made out to you, and we will never cash it.</p>
-
 
       {c?.hasImage && (
         <div className="mt-5">
@@ -467,33 +573,7 @@ function CheckArrived({ view, code, zip, onDone }: { view: View; code: string; z
           <span className={`${num} ${feeDone ? 'bg-green-700 text-white' : 'bg-[#13302a] text-white'}`}>{feeDone ? '✓' : 2}</span>
           <div className="min-w-0 flex-1">
             <div className="text-[16px] font-semibold text-[#13302a]">Pay our fee</div>
-            {feeDone ? (
-              <p className="mt-1 text-[14px] text-green-900">Payment received. Thank you.</p>
-            ) : (
-              <>
-                <p className="mt-1 text-[14px] text-[#4a5550]">{fee?.ach ? `Choose how to pay ${usd(fee.due)}.` : 'Pay by check. To pay by ACH instead, email claims@whitmorekane.com and we’ll send a secure link.'}</p>
-                <div className={`mt-3 grid gap-4 ${fee?.ach ? 'lg:grid-cols-2' : ''}`}>
-                  <div className="border border-[#e6e0d5] bg-[#faf8f4] p-4">
-                    <div className="text-[16px] font-semibold text-[#13302a]">Pay by check</div>
-                    <dl className="mt-3 grid gap-2 text-[14px] text-[#2b3631]">
-                      <div><dt className="text-[11px] font-bold uppercase tracking-[0.15em] text-[#6b756f]">Amount</dt><dd className="text-[18px] font-semibold text-[#13302a]">{fee ? usd(fee.due) : `${view.feePct}% of the check`}</dd></div>
-                      <div><dt className="text-[11px] font-bold uppercase tracking-[0.15em] text-[#6b756f]">Pay to the order of</dt><dd className="font-semibold">Whitmore Kane LLC</dd></div>
-                      <div><dt className="text-[11px] font-bold uppercase tracking-[0.15em] text-[#6b756f]">Memo line</dt><dd className="font-semibold">Claim {view.code}</dd></div>
-                      <div><dt className="text-[11px] font-bold uppercase tracking-[0.15em] text-[#6b756f]">Mail to</dt><dd>Whitmore Kane LLC<br />30-10 41st Avenue, Suite 218<br />Long Island City, NY 11101</dd></div>
-                    </dl>
-                  </div>
-                  {fee?.ach && (
-                    <div className="border border-[#e6e0d5] bg-[#faf8f4] p-4">
-                      <div className="text-[16px] font-semibold text-[#13302a]">Pay by ACH</div>
-                      <p className="mt-3 text-[14px] text-[#4a5550]">Send a bank transfer from your own bank. We give you the account details and an invoice on a secure page. Fastest option, and there is no card fee.</p>
-                      <button type="button" onClick={payAch} disabled={achBusy} className={`mt-4 inline-flex items-center justify-center max-sm:w-full ${btn}`}>{achBusy ? 'Opening…' : `Pay ${usd(fee.due)} by ACH`}</button>
-                      {achErr && <p className="mt-3 text-[14px] text-red-700">{achErr}</p>}
-                    </div>
-                  )}
-                </div>
-                <p className="mt-3 text-[13px] text-[#6b756f]">This page updates when your payment arrives and when your check is mailed.</p>
-              </>
-            )}
+            <PayFee view={view} code={code} zip={zip} note="This page updates when your payment arrives and when your check is mailed." />
           </div>
         </li>
         <li className="flex gap-3">
@@ -504,6 +584,78 @@ function CheckArrived({ view, code, zip, onDone }: { view: View; code: string; z
           </div>
         </li>
       </ol>
+    </div>
+  );
+}
+
+// The agency mailed the check to the owner. There is nothing for us to send, so this is only the confirmed amount and the fee.
+function OwnerHasCheck({ view, code, zip }: { view: View; code: string; zip: string }) {
+  const c = view.check;
+  return (
+    <div className="border-2 border-[#a8703f] bg-white p-6 sm:p-8">
+      <h2 className="text-[22px] font-medium text-[#13302a]">Your refund has been issued</h2>
+      <p className="mt-2 text-[14px] text-[#4a5550]">
+        The agency sent the check straight to you{c?.amount ? <>, and we’ve confirmed it for <b>{usd(c.amount)}</b></> : ''}. It is yours to deposit.
+      </p>
+      <div className="mt-6">
+        <div className="text-[16px] font-semibold text-[#13302a]">Pay our fee</div>
+        <PayFee view={view} code={code} zip={zip} note="This page updates when your payment arrives." />
+      </div>
+    </div>
+  );
+}
+
+// While the claim is with the agency: the check normally comes to us, but sometimes the City mails it to the owner.
+function GotCheck({ code, zip, onDone }: { code: string; zip: string; onDone: (v: View) => void }) {
+  const [open, setOpen] = useState(false);
+  const [f, setF] = useState({ checkDate: '', checkNumber: '', amount: '' });
+  const [file, setFile] = useState<File | null>(null);
+  const [err, setErr] = useState(''); const [busy, setBusy] = useState(false);
+  const today = new Date().toLocaleDateString('en-CA');
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    if (!file) return setErr('Please add a photo of the check.');
+    setBusy(true); setErr('');
+    try {
+      const r = await post(`/api/claim/${code}/upload-url`, { kind: 'refund_check', fileName: file.name, zip });
+      const j = await r.json();
+      if (!r.ok) { setBusy(false); return setErr(j.error || 'Could not upload the photo.'); }
+      // The demo claim never stores files.
+      const { error } = code === 'DEMO' ? { error: null } : await supabase.storage.from('claim-docs').uploadToSignedUrl(j.path, j.token, file);
+      if (error) { setBusy(false); return setErr('The photo didn’t upload. Please try again.'); }
+      const r2 = await post(`/api/claim/${code}/got-check`, { ...f, path: j.path, fileName: file.name, zip });
+      const j2 = await r2.json(); setBusy(false);
+      r2.ok ? onDone(j2) : setErr(j2.error || 'Could not save. Please try again.');
+    } catch { setBusy(false); setErr('We could not reach the server. Check your connection and try again.'); }
+  }
+
+  return (
+    <div className={card}>
+      <h2 className="text-[22px] font-medium uppercase text-[#13302a]">Your refund check</h2>
+      <p className="mt-2 text-[14px] text-[#4a5550]">The City usually mails the check to us. If it comes to you, tell us here.</p>
+      {!open ? (
+        <button type="button" onClick={() => setOpen(true)} className="mt-4 rounded-full border border-[#13302a] px-6 py-2.5 text-[14px] font-semibold text-[#13302a] max-sm:w-full">I got the check</button>
+      ) : (
+        <form onSubmit={submit} className="mt-5 grid gap-4 sm:grid-cols-3">
+          <label className={label}>Date on the check<input required type="date" max={today} className={input} value={f.checkDate} onChange={(e) => setF({ ...f, checkDate: e.target.value })} /></label>
+          <label className={label}>Check number<input required inputMode="numeric" maxLength={30} className={input} value={f.checkNumber} onChange={(e) => setF({ ...f, checkNumber: e.target.value })} /></label>
+          <label className={label}>Amount<input required inputMode="decimal" placeholder="$0.00" maxLength={16} className={input} value={f.amount} onChange={(e) => setF({ ...f, amount: e.target.value })} /></label>
+          <div className="sm:col-span-3">
+            <div className={label}>Photo of the check</div>
+            <label className="mt-1 flex cursor-pointer items-center justify-center rounded-sm border border-dashed border-[#a8703f] bg-[#fbf9f5] px-4 py-4 text-center text-[14px] font-medium text-[#13302a]">
+              {file ? file.name : 'Take a photo or choose a file'}
+              <input type="file" accept=".pdf,image/*" className="sr-only" onChange={(e) => setFile(e.target.files?.[0] || null)} />
+            </label>
+            <p className="mt-1 text-[12px] text-[#6b756f]">The front of the check is enough.</p>
+          </div>
+          {err && <p className="text-[14px] text-red-700 sm:col-span-3">{err}</p>}
+          <div className="flex flex-wrap items-center gap-4 sm:col-span-3">
+            <button disabled={busy} className={`max-sm:w-full ${btn}`}>{busy ? 'Sending…' : 'Send check details'}</button>
+            <button type="button" onClick={() => setOpen(false)} className="text-[14px] underline">Cancel</button>
+          </div>
+        </form>
+      )}
     </div>
   );
 }

@@ -44,10 +44,12 @@ async function logout() {
 export default async function AdminHome({ searchParams }: { searchParams: Promise<{ e?: string; show?: string }> }) {
   await requireAdmin();
   const { e, show } = await searchParams;
-  const [{ data: claims }, { data: ledger }] = await Promise.all([
+  const [{ data: claims }, { data: ledger }, { data: drafts }] = await Promise.all([
     admin.from('claims').select('*').is('merged_into', null).order('created_at', { ascending: false }),
     admin.from('claim_ledger').select('*'),
+    admin.from('claim_drafts').select('claim_id'),
   ]);
+  const D = new Set((drafts || []).map((d: any) => d.claim_id));
   const isDone = (c: any) => ['closed', 'credit_applied'].includes(c.status);
   const doneCount = (claims || []).filter(isDone).length;
   const shown = (claims || []).filter((c: any) => show === 'all' || !isDone(c));
@@ -94,7 +96,7 @@ export default async function AdminHome({ searchParams }: { searchParams: Promis
                   <td className="p-3 font-mono">{c.claim_code || '—'}</td>
                   <td className="p-3 font-mono">{c.respondent_zip || '—'}</td>
                   <td className="p-3 text-right">{usd(c.amount)}</td>
-                  <td className="p-3">{c.status.replace('_', ' ')}</td>
+                  <td className="p-3">{c.status === 'paid' ? 'refund issued' : c.status.replace('_', ' ')}{D.has(c.id) && ['found', 'sent', 'viewed'].includes(c.status) ? <span className="ml-1 rounded bg-amber-100 px-1.5 py-0.5 text-[11px] font-semibold text-amber-900">started, not signed</span> : null}</td>
                   <td className="p-3 text-right">{usd(l.refunded)}</td>
                   <td className="p-3 text-right">{usd(l.fee_paid)}</td>
                 </tr>

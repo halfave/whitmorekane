@@ -18,22 +18,24 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ cod
   try {
     const { data: a } = await admin.from('authorizations').select('signer_name,signer_email').eq('claim_id', claim.id).order('signed_at', { ascending: false }).limit(1);
     const cents = Math.round(view.fee.due * 100);
+    // Stripe treats a repeat of the same key as the same request, so two taps cannot create two invoices.
+    const once = (step: string) => `wk-fee-${step}-${claim.id}-${cents}`;
     const customer = await stripe('customers', {
       name: claim.respondent_name, ...(a?.[0]?.signer_email ? { email: a[0].signer_email } : {}),
       'metadata[claim_code]': claim.claim_code, 'metadata[claim_id]': claim.id,
-    });
+    }, 'POST', once('customer'));
     const invoice = await stripe('invoices', {
       customer: customer.id, collection_method: 'send_invoice', days_until_due: 5, auto_advance: 'false',
       pending_invoice_items_behavior: 'exclude',
       'payment_settings[payment_method_types][0]': 'customer_balance',
       description: `Recovery fee for claim ${claim.claim_code}`,
       'metadata[claim_code]': claim.claim_code, 'metadata[claim_id]': claim.id,
-    });
+    }, 'POST', once('invoice'));
     await stripe('invoiceitems', {
       customer: customer.id, invoice: invoice.id, amount: cents, currency: 'usd',
       description: `Recovery fee, ${Number(claim.fee_pct)}% of funds recovered (claim ${claim.claim_code})`,
-    });
-    const done = await stripe(`invoices/${invoice.id}/finalize`, { auto_advance: 'false' });
+    }, 'POST', once('item'));
+    const done = await stripe(`invoices/${invoice.id}/finalize`, { auto_advance: 'false' }, 'POST', once('finalize'));
     if (!done.hosted_invoice_url) throw new Error('No invoice link returned.');
     await admin.from('claims').update({ fee_payment_url: done.hosted_invoice_url }).eq('id', claim.id);
     await alertStaff(claim, 'Owner chose to pay by ACH', [`Invoice for $${view.fee.due.toFixed(2)} created in Stripe. You will get another alert when the payment lands.`]);

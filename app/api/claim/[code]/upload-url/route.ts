@@ -10,7 +10,9 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ cod
   const b = await req.json();
   const claim = await loadClaim(code, b.zip);
   if (!claim || !isSigned(claim.status)) return NextResponse.json({ error: 'Sign the authorization first.' }, { status: 403 });
-  if (!KINDS.includes(b.kind)) return NextResponse.json({ error: 'Bad document type.' }, { status: 400 });
+  // A photo of the refund check, only while the owner can still report that the check came to them.
+  const checkPhoto = b.kind === 'refund_check' && claim.status === 'filed' && !claim.check_holder && !claim.owner_reported_check_at;
+  if (!KINDS.includes(b.kind) && !checkPhoto) return NextResponse.json({ error: 'Bad document type.' }, { status: 400 });
   const fileName = String(b.fileName || '');
   if (!EXT.test(fileName)) return NextResponse.json({ error: 'Upload a PDF or image.' }, { status: 400 });
 

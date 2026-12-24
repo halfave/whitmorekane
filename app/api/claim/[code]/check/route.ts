@@ -11,7 +11,8 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ code
   const { code } = await params;
   if (code.toUpperCase() === 'DEMO') return new NextResponse(DEMO_CHECK, { headers: { 'content-type': 'image/svg+xml', 'cache-control': 'no-store' } });
   const claim = await loadClaim(code, req.nextUrl.searchParams.get('zip'));
-  if (!claim || !['paid', 'closed'].includes(claim.status)) return NextResponse.json({ error: 'Not available.' }, { status: 403 });
+  // Shown once the refund is issued, or to an owner looking at the photo they sent us.
+  if (!claim || !(['paid', 'closed'].includes(claim.status) || claim.owner_reported_check_at)) return NextResponse.json({ error: 'Not available.' }, { status: 403 });
   const { data: docs } = await admin.from('documents').select('storage_path,file_name').eq('claim_id', claim.id).eq('kind', 'refund_check').order('uploaded_at', { ascending: false }).limit(1);
   const doc = docs?.[0];
   if (!doc) return NextResponse.json({ error: 'Not available.' }, { status: 404 });

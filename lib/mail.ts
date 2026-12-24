@@ -11,6 +11,7 @@ type Mail = {
 };
 
 const SITE = 'https://whitmorekane.com';
+const RESEND = process.env.RESEND_API_URL || 'https://api.resend.com';
 const ADDRESS = '30-10 41st Avenue, Suite 218, Long Island City, NY 11101';
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
@@ -64,7 +65,7 @@ export async function sendMail(p: { to: string; template: TemplateId; vars: Vars
     ...(p.scheduledAt ? { scheduled_at: p.scheduledAt } : {}),
     attachments: (p.attachments || []).map((a) => ({ filename: a.filename, content: Buffer.from(a.content).toString('base64') })),
   };
-  const post = (body: object) => fetch('https://api.resend.com/emails', {
+  const post = (body: object) => fetch(`${RESEND}/emails`, {
     method: 'POST', headers: { authorization: `Bearer ${key}`, 'content-type': 'application/json' }, body: JSON.stringify({ ...base, ...body }),
   });
   try {
@@ -74,5 +75,28 @@ export async function sendMail(p: { to: string; template: TemplateId; vars: Vars
     return (await post(builtIn(p.template, p.vars, p.url))).ok;
   } catch {
     return false;
+  }
+}
+
+// Sends a template that exists only in Resend. No built-in copy: if Resend refuses, nothing is sent.
+// The idempotency key makes Resend drop a repeat of the same send. status 0 means the request never got an answer.
+export async function sendResendTemplate(p: { to: string; template: string; vars: Vars; idempotencyKey: string; headers?: Record<string, string> }) {
+  const key = process.env.RESEND_API_KEY;
+  if (!key) return { ok: false, status: -1 };
+  try {
+    const r = await fetch(`${RESEND}/emails`, {
+      method: 'POST',
+      headers: { authorization: `Bearer ${key}`, 'content-type': 'application/json', 'idempotency-key': p.idempotencyKey },
+      body: JSON.stringify({
+        from: process.env.MAIL_FROM || 'Whitmore Kane <claims@whitmorekane.com>', to: [p.to], reply_to: 'claims@whitmorekane.com',
+        ...(p.headers ? { headers: p.headers } : {}),
+        template: { id: p.template, variables: cleanVars(p.vars) },
+      }),
+      signal: AbortSignal.timeout(15000),
+    });
+    if (!r.ok) console.error('Resend template send failed', p.template, r.status, (await r.text()).slice(0, 300));
+    return { ok: r.ok, status: r.status };
+  } catch {
+    return { ok: false, status: 0 };
   }
 }

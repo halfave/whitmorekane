@@ -3,6 +3,7 @@ import Link from 'next/link';
 import CheckCarousel from '@/components/CheckCarousel';
 import ClaimForm from '@/components/ClaimForm';
 import ResultsTicker from '@/components/ResultsTicker';
+import { agreementV2On } from '@/lib/agreement';
 
 const u = (id: string, w: number) => `https://images.unsplash.com/${id}?auto=format&fit=crop&w=${w}&q=75`;
 const IMG = {
@@ -25,6 +26,8 @@ const h2 = 'mt-5 text-[26px] font-medium uppercase leading-[1.1] text-[#13302a] 
 const btn = 'inline-flex h-[42px] items-center rounded-full bg-gradient-to-b from-[#c9935f] to-[#a8703f] px-10 text-[14px] font-medium text-white shadow-sm';
 
 export default function Home() {
+  // Wording that goes with agreement version 2026-12-23a. Shown only once that version is switched on.
+  const v2 = agreementV2On();
   return (
     <>
       {/* Hero */}
@@ -119,7 +122,7 @@ export default function Home() {
                 <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-[15px] font-medium text-[#13302a]">
                   {f.q}<span className="text-[#a8703f] transition group-open:rotate-45">+</span>
                 </summary>
-                <p className="mt-2 text-[#4a5550]">{f.a}</p>
+                <p className="mt-2 text-[#4a5550]">{f.a}{v2 && f.q === 'How do I get paid?' ? ' If the agency mails the check to you instead, tell us in your portal: there is nothing for us to send, and the fee is due the same way.' : ''}</p>
               </details>
             ))}
           </div>

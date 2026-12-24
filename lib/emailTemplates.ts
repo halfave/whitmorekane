@@ -27,11 +27,19 @@ export const TEMPLATES = {
     body: `Hi {{{OWNER_NAME}}},\n\nWe filed your refund request for {{{RESPONDENT}}} with the agency today.\n\nChecks are typically issued 3 to 4 weeks after a claim is accepted. We handle any questions the agency has and will email you as soon as the check arrives. There is nothing you need to do right now.\n\nTo check your status, use your claim code ({{{CLAIM_CODE}}}) and the ZIP code printed on your letter.${SIGN}`,
   },
   'wk-check-arrived': {
-    name: 'Whitmore Kane: check arrived', to: 'Owner', when: 'When you mark the check as arrived',
+    name: 'Whitmore Kane: check arrived', to: 'Owner', when: 'When you confirm the amount of a check we hold and the fee is invoiced',
     subject: 'Your check has arrived – claim {{{CLAIM_CODE}}}', heading: 'Your check has arrived', cta: 'See your check',
     body: `Hi {{{OWNER_NAME}}},\n\nGood news. We received and verified the agency's check{{{FOR_AMOUNT}}} on your claim for {{{RESPONDENT}}}.\n\nOpen your claim to see the check, confirm where to mail it and pay our {{{FEE_PCT}}}% fee by check or ACH. We mail your check uncashed by certified mail the business day your payment clears.\n\nYou will need your claim code ({{{CLAIM_CODE}}}) and the ZIP code printed on your letter.${SIGN}`,
   },
+  'wk-refund-confirmed': {
+    name: 'Whitmore Kane: refund confirmed (owner has the check)', to: 'Owner', when: 'When you confirm the amount of a check the owner holds and the fee is invoiced',
+    subject: 'Your refund is confirmed – claim {{{CLAIM_CODE}}}', heading: 'Your refund is confirmed', cta: 'Open your claim',
+    body: `Hi {{{OWNER_NAME}}},\n\nThank you for telling us the agency's check reached you. We confirmed the check{{{FOR_AMOUNT}}} on your claim for {{{RESPONDENT}}}. It is yours to deposit.\n\nOpen your claim to see your invoice and pay our {{{FEE_PCT}}}% fee by check or ACH.\n\nYou will need your claim code ({{{CLAIM_CODE}}}) and the ZIP code printed on your letter.${SIGN}`,
+  },
 } satisfies Record<string, Template>;
+
+// The "you started signing" reminder (wk-draft-reminder) lives only in Resend: there is no copy of it here,
+// and if Resend cannot send it nothing goes out.
 
 export type TemplateId = keyof typeof TEMPLATES;
 export type Vars = Record<string, string>;

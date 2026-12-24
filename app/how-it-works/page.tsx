@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { agreementV2On } from '@/lib/agreement';
 
 export const metadata = { title: 'How it works | Whitmore Kane' };
 
@@ -29,7 +30,11 @@ const WHY = [
   ['Other balances', 'Agencies can apply your money to other balances first. We check for them so there are no surprises.'],
 ];
 
+// Wording that goes with agreement version 2026-12-23a. Shown only once that version is switched on.
+const IF_MAILED_TO_YOU = ' If the agency mails the check to you instead, tell us in your portal: there is nothing for us to send, and the fee is due the same way.';
+
 export default function HowItWorks() {
+  const v2 = agreementV2On();
   return (
     <>
       <section className="bg-[#f4efe6]">
@@ -63,7 +68,7 @@ export default function HowItWorks() {
                   <span className="text-[11px] font-bold uppercase tracking-[0.15em] text-white/60">{s.time}</span>
                 </div>
                 <div className="mt-2 text-[17px] font-medium">{s.t}</div>
-                <p className="mt-2 text-white/75">{s.d}</p>
+                <p className="mt-2 text-white/75">{s.d}{v2 && i === STEPS.length - 1 ? IF_MAILED_TO_YOU : ''}</p>
               </li>
             ))}
           </ol>

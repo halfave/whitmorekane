@@ -14,7 +14,7 @@ type Row = {
 
 const STAGES: [string, string][] = [
   ['found', 'Found'], ['sent', 'Letter sent'], ['viewed', 'Opened'], ['signed', 'Agreement signed'],
-  ['info_submitted', 'Proof in'], ['filed', 'Filed'], ['paid', 'Check received'], ['closed', 'Check forwarded'], ['credit_applied', 'Credit applied'], ['declined', 'Declined'],
+  ['info_submitted', 'Proof in'], ['filed', 'Filed'], ['paid', 'Refund issued'], ['closed', 'Closed'], ['credit_applied', 'Credit applied'], ['declined', 'Declined'],
 ];
 // Finished claims, hidden unless you ask for them.
 const DONE = new Set(['closed', 'credit_applied']);

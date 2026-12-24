@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { createHmac, timingSafeEqual } from 'crypto';
 import { admin } from '@/lib/server';
 import { alertStaff } from '@/lib/alert';
+import { closeIfOwnerSettled } from '@/lib/refund';
 
 // Stripe calls this when a fee invoice is paid. Records the payment, tells staff to mail the check, thanks the owner.
 export async function POST(req: NextRequest) {
@@ -33,6 +34,12 @@ export async function POST(req: NextRequest) {
   const { error } = await admin.from('payments').insert({ claim_id: claimId, kind: 'fee_paid', amount, method: 'ach', reference: inv.id, notes: 'Paid by bank transfer through Stripe' });
   if (error) return NextResponse.json({ error: 'Could not record payment.' }, { status: 500 });
 
+  // The owner already has the check: nothing to mail, so the claim closes once the fee is settled.
+  if (claim.check_holder === 'owner') {
+    const closed = await closeIfOwnerSettled(claimId);
+    await alertStaff(claim, closed ? 'Fee paid by ACH: claim closed' : 'Fee paid by ACH', [`$${amount.toFixed(2)} received through Stripe. The owner has the check, so there is nothing to mail.${closed ? '' : ' The fee is not fully settled yet, so the claim is still open.'}`]);
+    return NextResponse.json({ ok: true });
+  }
   await alertStaff(claim, 'Fee paid by ACH: mail the check', [`$${amount.toFixed(2)} received through Stripe. Mail the owner’s check and mark the claim closed.`]);
   return NextResponse.json({ ok: true });
 }
