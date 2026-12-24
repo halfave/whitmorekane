@@ -56,13 +56,23 @@ export function agreementTextV2(p: AgreementParams) {
   return t;
 }
 
-// The new version is offered to new signers only once AGREEMENT_V2 is switched on (server environment).
+// Version 2026-12-23b: version 2026-12-23a word for word, with four sections added at the end. Nothing else changes.
+export const AGREEMENT_VERSION_V3 = '2026-12-23b';
+const V3_ADDED = [
+  "13. No guarantee. The holding agency decides whether to issue a refund, in what amount and when. The Firm does not guarantee that any refund will be issued, its amount, or how long it will take.",
+  "14. Limit of liability. To the fullest extent the law allows, the Firm is not liable for indirect, incidental or consequential damages, and the Firm's total liability under this agreement will not exceed the greater of the fee the Owner paid the Firm on this claim or $100. This limit does not apply to the Firm's obligations for the Owner's refund check under section 5, or to liability that cannot be limited by law.",
+  "15. Indemnity. The Owner will reimburse the Firm for losses, costs and reasonable legal fees the Firm incurs because information or documents the Owner provided were false or misleading, or because the signer was not authorized to act for the Owner.",
+  "16. Severability. If any part of this agreement is found unenforceable, the rest remains in effect.",
+];
+export const agreementTextV3 = (p: AgreementParams) => [agreementTextV2(p), ...V3_ADDED].join('\n\n');
+
+// The newer versions are offered to new signers only once AGREEMENT_V2 is switched on (server environment).
 export const agreementV2On = () => ['on', '1', 'true', 'yes'].includes(String(process.env.AGREEMENT_V2 || '').trim().toLowerCase());
 
 // The agreement a new signer is shown and signs right now.
 export function currentAgreement(p: AgreementParams) {
   return agreementV2On()
-    ? { version: AGREEMENT_VERSION_V2, text: agreementTextV2(p) }
+    ? { version: AGREEMENT_VERSION_V3, text: agreementTextV3(p) }
     : { version: AGREEMENT_VERSION, text: agreementText(p) };
 }
 
