@@ -66,6 +66,8 @@ export async function draftReminders(now = new Date()) {
       vars: {
         OWNER_NAME: greetName(draft.signer_name), RESPONDENT: c.respondent_name, CLAIM_CODE: c.claim_code,
         BUTTON_URL: `https://whitmorekane.com/claim/${c.claim_code}`, UNSUBSCRIBE_URL: unsubUrl(d.claim_id),
+        // The template reads "We found {{{AMOUNT_TEXT}}} owed to …"; with no amount on file it falls back to "a refund".
+        ...(Number(c.amount) > 0 ? { AMOUNT_TEXT: `an estimated ${usd(c.amount)}` } : {}),
       },
     });
     if (r.ok) { sent++; continue; }
